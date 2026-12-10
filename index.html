@@ -1,0 +1,2318 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CalPro — โปรแกรมคำนวณแคลอรี่ โปรตีน และวางแผนน้ำหนักอัจฉริยะ</title>
+
+  <!-- Google Fonts: Inter & Noto Sans Thai / Prompt -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans Thai"', '"Inter"', '"Prompt"', 'system-ui', 'sans-serif'],
+            display: ['"Prompt"', '"Noto Sans Thai"', '"Inter"', 'system-ui', 'sans-serif'],
+          },
+          keyframes: {
+            fadeUp: {
+              '0%': { opacity: '0', transform: 'translateY(8px)' },
+              '100%': { opacity: '1', transform: 'translateY(0)' },
+            },
+            scanBeam: {
+              '0%': { transform: 'translateY(0%)' },
+              '50%': { transform: 'translateY(100%)' },
+              '100%': { transform: 'translateY(0%)' },
+            }
+          },
+          animation: {
+            fadeUp: 'fadeUp 0.24s ease-out',
+            scanBeam: 'scanBeam 2.1s ease-in-out infinite',
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col selection:bg-emerald-200 selection:text-emerald-950">
+
+  <!-- ==================== HEADER & 4-TAB NAVIGATION ==================== -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="h-16 flex items-center justify-between gap-3">
+        <!-- Brand Identity -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-md shadow-emerald-500/20 shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 21c-4.97 0-9-4.03-9-9 0-5.25 4.5-9 12-9 2.5 0 4.5.5 6 1.5-1 5.5-2.5 16.5-9 16.5z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 21V11m0 0c-2-2-4-2.5-5.5-2.5" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 class="font-display text-lg sm:text-xl font-bold text-slate-900 tracking-tight truncate">CalPro</h1>
+              <span id="header-mode-pill" class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
+                รักษาสมดุล
+              </span>
+            </div>
+            <p class="text-[11px] sm:text-xs text-slate-500 truncate">คำนวณแคลอรี่ โปรตีน และวางแผนน้ำหนักอัจฉริยะ</p>
+          </div>
+        </div>
+
+        <!-- Vision Engine & Poka-Yoke Status -->
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="header-engine-badge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold">
+            <span id="header-engine-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+            <span id="header-engine-text">โหมดสำรองในเครื่อง</span>
+          </span>
+          <span class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            Poka-Yoke Guard
+          </span>
+        </div>
+      </div>
+
+      <!-- 4 Main Navigation Tabs -->
+      <nav aria-label="เมนูหลัก" class="grid grid-cols-4 gap-1.5 sm:gap-2 pb-2.5">
+        <button id="nav-dashboard" type="button" onclick="window.switchTab('dashboard')"
+          class="nav-tab flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-semibold transition-all bg-emerald-600 text-white shadow-sm">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+          </svg>
+          <span class="truncate">สรุปวันนี้</span>
+        </button>
+
+        <button id="nav-planner" type="button" onclick="window.switchTab('planner')"
+          class="nav-tab flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-semibold transition-all text-slate-600 hover:bg-slate-100">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+          </svg>
+          <span class="truncate">แผนน้ำหนัก</span>
+        </button>
+
+        <button id="nav-scanner" type="button" onclick="window.switchTab('scanner')"
+          class="nav-tab flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-semibold transition-all text-slate-600 hover:bg-slate-100">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span class="truncate">สแกน AI</span>
+        </button>
+
+        <button id="nav-food" type="button" onclick="window.switchTab('food')"
+          class="nav-tab flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-semibold transition-all text-slate-600 hover:bg-slate-100">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+          <span class="truncate">อาหารไทย</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- ================================================================== -->
+    <!-- TAB 1: สรุปวันนี้ (DAILY RINGS, QUICK LOG, MEAL HISTORY)          -->
+    <!-- ================================================================== -->
+    <section id="tab-dashboard" class="tab-panel animate-fadeUp space-y-6">
+      <!-- Active Plan Summary Banner -->
+      <div class="rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white p-5 sm:p-6 shadow-md">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="dash-mode-badge" class="inline-flex items-center px-3 py-1 rounded-full bg-white/20 text-white text-xs font-bold">
+                โหมดรักษาสมดุล
+              </span>
+              <span id="today-date-label" class="text-xs text-white/85"></span>
+            </div>
+            <h2 id="dash-plan-headline" class="font-display text-lg sm:text-xl font-bold mt-1">เป้าหมายวันนี้: 2,200 kcal • โปรตีน 110 กรัม</h2>
+            <p id="dash-plan-sub" class="text-xs sm:text-sm text-white/90">BMR 1,650 kcal • TDEE 2,200 kcal</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" onclick="window.switchTab('planner')"
+              class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-bold transition-colors">
+              ปรับแผนน้ำหนัก
+            </button>
+            <button type="button" onclick="window.switchTab('scanner')"
+              class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-900 text-xs font-bold shadow-sm transition-colors">
+              สแกนรูปอาหาร
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Daily Calorie & Protein Progress Rings + Macro Bars -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-display text-base sm:text-lg font-bold text-slate-900">วงแหวนเป้าหมายแคลอรี่และโปรตีนวันนี้</h3>
+            <p class="text-xs text-slate-500">คำนวณและอัปเดตอัตโนมัติจากรายการอาหารที่บันทึกในวันนี้</p>
+          </div>
+          <button type="button" onclick="openClearConfirmModal()"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+            ล้างรายการวันนี้
+          </button>
+        </div>
+
+        <!-- SVG Progress Rings -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Calorie Ring -->
+          <div class="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center gap-4">
+            <div class="relative w-24 h-24 shrink-0 flex items-center justify-center">
+              <svg viewBox="0 0 100 100" class="w-24 h-24 -rotate-90">
+                <circle cx="50" cy="50" r="40" fill="none" stroke="#e2e8f0" stroke-width="10" />
+                <circle id="cal-ring-circle" cx="50" cy="50" r="40" fill="none" stroke="#10b981" stroke-width="10"
+                  stroke-linecap="round" stroke-dasharray="251.33" stroke-dashoffset="251.33" class="transition-all duration-500" />
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                <span id="cal-ring-pct" class="text-sm font-bold text-slate-900 tabular-nums">0%</span>
+                <span class="text-[10px] text-slate-500">แคลอรี่</span>
+              </div>
+            </div>
+            <div class="min-w-0 flex-1 space-y-1">
+              <p class="text-xs font-bold text-slate-500">แคลอรี่ที่รับประทาน</p>
+              <p class="text-xl font-bold text-slate-900 tabular-nums">
+                <span id="cal-consumed">0</span>
+                <span class="text-xs font-normal text-slate-500">/ <span id="cal-goal">2,200</span> kcal</span>
+              </p>
+              <p id="cal-status-text" class="text-xs font-semibold text-emerald-700">คงเหลือ 2,200 kcal</p>
+              <p id="cal-over-alert" class="hidden text-[11px] font-bold text-rose-700 bg-rose-100 px-2.5 py-1 rounded-lg"></p>
+            </div>
+          </div>
+
+          <!-- Protein Ring -->
+          <div class="p-4 sm:p-5 rounded-2xl bg-teal-50/70 border border-teal-200/80 flex items-center gap-4">
+            <div class="relative w-24 h-24 shrink-0 flex items-center justify-center">
+              <svg viewBox="0 0 100 100" class="w-24 h-24 -rotate-90">
+                <circle cx="50" cy="50" r="40" fill="none" stroke="#ccfbf1" stroke-width="10" />
+                <circle id="pro-ring-circle" cx="50" cy="50" r="40" fill="none" stroke="#0d9488" stroke-width="10"
+                  stroke-linecap="round" stroke-dasharray="251.33" stroke-dashoffset="251.33" class="transition-all duration-500" />
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                <span id="pro-ring-pct" class="text-sm font-bold text-teal-950 tabular-nums">0%</span>
+                <span class="text-[10px] text-teal-700">โปรตีน</span>
+              </div>
+            </div>
+            <div class="min-w-0 flex-1 space-y-1">
+              <p class="text-xs font-bold text-teal-800">โปรตีนที่ได้รับ</p>
+              <p class="text-xl font-bold text-slate-900 tabular-nums">
+                <span id="pro-consumed">0</span>
+                <span class="text-xs font-normal text-slate-500">/ <span id="pro-goal">110</span> กรัม</span>
+              </p>
+              <p id="pro-status-text" class="text-xs font-semibold text-teal-800">ยังขาดอีก 110 กรัม</p>
+              <p class="text-[11px] text-teal-700">ช่วยรักษามวลกล้ามเนื้อและอิ่มนานขึ้น</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Carbs & Fat Summary Bars -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div class="p-4 rounded-2xl bg-sky-50/70 border border-sky-200/80">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-bold text-sky-900">คาร์โบไฮเดรต</span>
+              <span class="text-xs font-bold text-slate-900 tabular-nums"><span id="carbs-consumed">0</span> / <span id="carbs-goal">245</span> ก.</span>
+            </div>
+            <div class="w-full h-2.5 bg-sky-100 rounded-full overflow-hidden">
+              <div id="carbs-bar" class="h-full bg-sky-500 rounded-full transition-all duration-300" style="width: 0%;"></div>
+            </div>
+          </div>
+          <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/80">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-bold text-amber-900">ไขมัน</span>
+              <span class="text-xs font-bold text-slate-900 tabular-nums"><span id="fat-consumed">0</span> / <span id="fat-goal">61</span> ก.</span>
+            </div>
+            <div class="w-full h-2.5 bg-amber-100 rounded-full overflow-hidden">
+              <div id="fat-bar" class="h-full bg-amber-500 rounded-full transition-all duration-300" style="width: 0%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Log Form -->
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
+          <p class="text-xs font-bold text-slate-800">บันทึกอาหารด่วน (Quick Log)</p>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+            <select id="quick-meal"
+              class="sm:col-span-2 px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-emerald-500">
+              <option value="เช้า">มื้อเช้า</option>
+              <option value="กลางวัน" selected>มื้อกลางวัน</option>
+              <option value="เย็น">มื้อเย็น</option>
+              <option value="ของว่าง">ของว่าง</option>
+            </select>
+            <input id="quick-name" type="text" placeholder="ชื่ออาหาร เช่น ข้าวไก่ต้ม"
+              class="sm:col-span-4 px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-900 focus:outline-none focus:border-emerald-500" />
+            <input id="quick-cal" type="number" min="0" step="1" placeholder="แคลอรี่ (kcal)"
+              class="sm:col-span-2 px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-900 focus:outline-none focus:border-emerald-500" />
+            <input id="quick-pro" type="number" min="0" step="0.1" placeholder="โปรตีน (ก.)"
+              class="sm:col-span-2 px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-900 focus:outline-none focus:border-emerald-500" />
+            <button type="button" onclick="addQuickMealLog()"
+              class="sm:col-span-2 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-colors">
+              + บันทึก
+            </button>
+          </div>
+          <p id="quick-log-err" class="hidden text-xs font-semibold text-rose-600"></p>
+        </div>
+
+        <!-- Daily Water Counter -->
+        <div class="p-4 rounded-2xl bg-cyan-50/70 border border-cyan-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-bold text-cyan-950">ปริมาณน้ำดื่มวันนี้: <span id="dash-water-ml" class="tabular-nums">0 มล.</span></p>
+            <p class="text-[11px] text-cyan-800 mt-0.5">แนะนำดื่มน้ำให้เพียงพอตลอดวันเพื่อช่วยระบบเผาผลาญ</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="addWater(250)" class="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold">+250 ml</button>
+            <button type="button" onclick="resetWater()" class="px-3 py-2 rounded-xl bg-white hover:bg-cyan-100 text-cyan-900 border border-cyan-200 text-xs font-semibold">รีเซ็ต</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Today's Meal History -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="font-display text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+            ประวัติมื้ออาหารที่บันทึกวันนี้
+            <span id="dash-log-count" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">0 รายการ</span>
+          </h3>
+          <button type="button" onclick="window.switchTab('food')"
+            class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold">
+            + เลือกจากฐานข้อมูลอาหารไทย
+          </button>
+        </div>
+        <div id="dash-grouped-meals" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- TAB 2: แผนน้ำหนัก (MODES + SVG WEIGHT CHART + 1-DAY MEAL PLAN)   -->
+    <!-- ================================================================== -->
+    <section id="tab-planner" class="tab-panel hidden animate-fadeUp space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Planner Inputs -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+          <div class="bg-slate-900 px-5 py-4 text-white">
+            <h2 class="font-display text-base font-bold">ตั้งค่าแผนน้ำหนัก (ลด / เพิ่ม / รักษาสมดุล)</h2>
+            <p class="text-xs text-slate-300 mt-0.5">คำนวณ BMR, TDEE, แคลอรี่เป้าหมาย และโปรตีนรายวัน</p>
+          </div>
+
+          <form id="planner-form" class="p-5 space-y-4" novalidate>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-2">โหมดเป้าหมาย</label>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" id="mode-btn-lose" onclick="selectPlannerMode('lose')"
+                  class="mode-btn py-2.5 px-2 rounded-xl border-2 text-xs font-bold transition-all">
+                  ลดน้ำหนัก
+                </button>
+                <button type="button" id="mode-btn-maintain" onclick="selectPlannerMode('maintain')"
+                  class="mode-btn py-2.5 px-2 rounded-xl border-2 text-xs font-bold transition-all">
+                  รักษาสมดุล
+                </button>
+                <button type="button" id="mode-btn-gain" onclick="selectPlannerMode('gain')"
+                  class="mode-btn py-2.5 px-2 rounded-xl border-2 text-xs font-bold transition-all">
+                  เพิ่มน้ำหนัก
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <label class="cursor-pointer">
+                <input type="radio" name="gender" value="male" class="peer sr-only" checked />
+                <div class="py-2 px-3 rounded-xl border-2 border-slate-200 text-center text-xs font-bold text-slate-600 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 peer-checked:text-emerald-800">
+                  เพศชาย
+                </div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="gender" value="female" class="peer sr-only" />
+                <div class="py-2 px-3 rounded-xl border-2 border-slate-200 text-center text-xs font-bold text-slate-600 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 peer-checked:text-emerald-800">
+                  เพศหญิง
+                </div>
+              </label>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5">
+              <div>
+                <label for="input-age" class="block text-xs font-semibold text-slate-700 mb-1">อายุ (ปี)</label>
+                <input id="input-age" type="number" min="10" max="100" step="1"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold text-slate-900 focus:outline-none focus:border-emerald-500" />
+              </div>
+              <div>
+                <label for="input-weight" class="block text-xs font-semibold text-slate-700 mb-1">น้ำหนัก (กก.)</label>
+                <input id="input-weight" type="number" min="25" max="300" step="0.1"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold text-slate-900 focus:outline-none focus:border-emerald-500" />
+              </div>
+              <div>
+                <label for="input-height" class="block text-xs font-semibold text-slate-700 mb-1">ส่วนสูง (ซม.)</label>
+                <input id="input-height" type="number" min="100" max="250" step="0.1"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold text-slate-900 focus:outline-none focus:border-emerald-500" />
+              </div>
+            </div>
+
+            <div>
+              <label for="input-activity" class="block text-xs font-semibold text-slate-700 mb-1">ระดับกิจกรรม</label>
+              <select id="input-activity"
+                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-500">
+                <option value="1.2">นั่งทำงานเป็นหลัก (×1.2)</option>
+                <option value="1.375">ออกกำลังกายเบา 1–3 วัน/สัปดาห์ (×1.375)</option>
+                <option value="1.55" selected>ออกกำลังกายปานกลาง 3–5 วัน/สัปดาห์ (×1.55)</option>
+                <option value="1.725">ออกกำลังกายหนัก 6–7 วัน/สัปดาห์ (×1.725)</option>
+              </select>
+            </div>
+
+            <div id="change-kg-container" class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label id="label-change-kg" for="input-change-kg" class="block text-xs font-semibold text-slate-700 mb-1">เป้าหมาย (กก.)</label>
+                <input id="input-change-kg" type="number" min="0.5" max="100" step="0.5"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold text-slate-900 focus:outline-none focus:border-emerald-500" />
+              </div>
+              <div>
+                <label for="input-weeks" class="block text-xs font-semibold text-slate-700 mb-1">ระยะเวลา (สัปดาห์)</label>
+                <input id="input-weeks" type="number" min="1" max="104" step="1"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold text-slate-900 focus:outline-none focus:border-emerald-500" />
+              </div>
+            </div>
+
+            <div id="planner-safety-warning" class="hidden rounded-xl bg-amber-50 border border-amber-300 p-3 text-xs text-amber-900"></div>
+
+            <button type="submit"
+              class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-md shadow-emerald-600/20 transition-all">
+              คำนวณและบันทึกแผนน้ำหนัก
+            </button>
+          </form>
+        </div>
+
+        <!-- Planner Results, SVG Chart & 1-Day Thai Meal Plan -->
+        <div class="lg:col-span-7 space-y-5">
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-display text-base sm:text-lg font-bold text-slate-900">ผลคำนวณพลังงานและสารอาหาร</h3>
+              <span id="plan-mode-pill" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">รักษาสมดุล</span>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                <p class="text-[11px] font-semibold text-slate-500">BMR</p>
+                <p id="res-bmr" class="text-lg font-bold text-slate-900 tabular-nums">0</p>
+                <p class="text-[11px] text-slate-400">kcal / วัน</p>
+              </div>
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                <p class="text-[11px] font-semibold text-slate-500">TDEE</p>
+                <p id="res-tdee" class="text-lg font-bold text-slate-900 tabular-nums">0</p>
+                <p class="text-[11px] text-slate-400">kcal / วัน</p>
+              </div>
+              <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                <p class="text-[11px] font-bold text-emerald-800">แคลอรี่เป้าหมาย</p>
+                <p id="res-target-cal" class="text-lg font-bold text-emerald-700 tabular-nums">0</p>
+                <p id="res-delta-note" class="text-[11px] font-semibold text-emerald-600">0 kcal/วัน</p>
+              </div>
+              <div class="p-3.5 rounded-xl bg-teal-50 border border-teal-200">
+                <p class="text-[11px] font-bold text-teal-800">โปรตีนเป้าหมาย</p>
+                <p id="res-target-pro" class="text-lg font-bold text-teal-700 tabular-nums">0</p>
+                <p id="res-macro-sub" class="text-[11px] font-semibold text-teal-600">คาร์บ 0g • ไขมัน 0g</p>
+              </div>
+            </div>
+
+            <!-- SVG Weight Trajectory Chart -->
+            <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 space-y-2">
+              <div class="flex items-center justify-between">
+                <p class="text-xs font-bold text-slate-800">กราฟเส้นคาดการณ์น้ำหนัก (SVG Weight Trajectory)</p>
+                <span id="chart-range-label" class="text-[11px] font-medium text-slate-500"></span>
+              </div>
+              <div id="weight-chart-box" class="w-full"></div>
+            </div>
+          </div>
+
+          <!-- Sample 1-Day Thai Meal Plan -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="font-display text-base font-bold text-slate-900">ตัวอย่างแผนอาหารไทย 1 วัน</h3>
+                <p class="text-xs text-slate-500">เมนูอาหารไทย 4 มื้อที่ปรับสัดส่วนตามเป้าหมายพลังงานของคุณ</p>
+              </div>
+              <button type="button" onclick="applySampleDayPlanToLog()"
+                class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">
+                + เพิ่มแผน 1 วันลงสรุปวันนี้
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="border-b border-slate-200 text-slate-500 bg-slate-50">
+                    <th class="py-2.5 px-3 font-bold rounded-tl-xl">มื้อ</th>
+                    <th class="py-2.5 px-3 font-bold">เมนูอาหารไทย</th>
+                    <th class="py-2.5 px-3 font-bold text-right">แคลอรี่</th>
+                    <th class="py-2.5 px-3 font-bold text-right">โปรตีน</th>
+                    <th class="py-2.5 px-3 font-bold text-right rounded-tr-xl">บันทึก</th>
+                  </tr>
+                </thead>
+                <tbody id="day-meal-table-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- TAB 3: สแกน AI (GEMINI VISION + API KEY + LISTMODELS + FALLBACK)   -->
+    <!-- ================================================================== -->
+    <section id="tab-scanner" class="tab-panel hidden animate-fadeUp max-w-4xl mx-auto space-y-5">
+
+      <!-- Gemini API Key & Model Settings Card -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-display text-base sm:text-lg font-bold text-slate-900">ตั้งค่า Gemini Vision API Key และโมเดล</h2>
+            <p class="text-xs text-slate-500">บันทึก API Key ใน localStorage เพื่อสแกนอาหารจริง — หากไม่ใส่คีย์ ระบบจะใช้โหมดสำรองในเครื่องอัตโนมัติ</p>
+          </div>
+          <span id="api-status-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
+            โหมดสำรองในเครื่อง (ยังไม่ได้ใส่ API Key)
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <div class="sm:col-span-5">
+            <label for="gemini-api-key-input" class="block text-xs font-semibold text-slate-700 mb-1">Gemini API Key</label>
+            <input id="gemini-api-key-input" type="password" placeholder="AIzaSy..."
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div class="sm:col-span-4">
+            <label for="gemini-model-select" class="block text-xs font-semibold text-slate-700 mb-1">โมเดล Gemini</label>
+            <select id="gemini-model-select"
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-emerald-500">
+              <option value="gemini-3.5-flash-lite" selected>gemini-3.5-flash-lite (ค่าเริ่มต้น • เร็วและประหยัด)</option>
+              <option value="gemini-3.8-flash">gemini-3.8-flash (สายเร็ว • สมดุล)</option>
+              <option value="gemini-4-hydrogen">gemini-4-hydrogen (สายรุ่นใหม่ • ประสิทธิภาพสูง)</option>
+            </select>
+          </div>
+          <div class="sm:col-span-3 flex items-end gap-1.5">
+            <button type="button" onclick="saveApiKeySettings()"
+              class="flex-1 py-2.5 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-colors">
+              บันทึก
+            </button>
+            <button id="btn-list-models" type="button" onclick="discoverGeminiModels()" title="ดึงรายชื่อโมเดลจริงจาก ListModels"
+              class="py-2.5 px-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold transition-colors">
+              ListModels
+            </button>
+            <button id="btn-test-api-key" type="button" onclick="testGeminiApiKey()"
+              class="py-2.5 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-bold transition-colors">
+              ทดสอบ
+            </button>
+          </div>
+        </div>
+        <p id="api-test-feedback" class="hidden text-xs font-semibold rounded-xl px-3 py-2"></p>
+      </div>
+
+      <!-- Main Food Scanner Card -->
+      <div class="bg-white rounded-2xl border border-emerald-200 shadow-sm overflow-hidden">
+        <div class="bg-gradient-to-r from-emerald-600 to-teal-600 px-5 py-4 text-white flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-display text-base sm:text-lg font-bold">สแกนและคำนวณแคลอรี่จากรูปอาหาร</h3>
+            <p class="text-xs text-emerald-50 mt-0.5">อัปโหลด ลากวาง วางภาพ (Ctrl+V) หรือถ่ายภาพซ้ำได้ต่อเนื่องโดยไม่ต้องรีเฟรชหน้าเว็บ</p>
+          </div>
+          <button type="button" onclick="startRepeatedScan()"
+            class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-bold transition-colors">
+            สแกนรูปใหม่ / ถ่ายรูปต่อ
+          </button>
+        </div>
+
+        <div class="p-5 space-y-5">
+          <!-- Hidden Inputs & Canvas -->
+          <input id="scanner-file-input" type="file" accept="image/*" class="hidden" />
+          <input id="scanner-camera-input" type="file" accept="image/*" capture="environment" class="hidden" />
+          <canvas id="scanner-canvas" class="hidden"></canvas>
+
+          <!-- Quick-Pick Thai Food Chips -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-700">เลือกด่วนจากเมนูอาหารไทยยอดนิยม:</span>
+              <span class="text-[11px] text-slate-400">คลิกเพื่อกรอกหรือเปรียบเทียบ</span>
+            </div>
+            <div id="quick-food-chips" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <!-- Dropzone / Upload / Paste / Camera -->
+          <div id="scanner-dropzone"
+            class="border-2 border-dashed border-emerald-300 bg-emerald-50/40 hover:bg-emerald-50/80 rounded-2xl p-6 text-center transition-all cursor-pointer">
+            <div class="mx-auto w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mb-3">
+              <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </div>
+            <p class="text-sm sm:text-base font-bold text-slate-800">ลากวางรูปอาหาร คลิกเพื่อเลือกรูป หรือกด Ctrl+V เพื่อวางรูป</p>
+            <p class="text-xs text-slate-500 mt-1 mb-4">รองรับ JPG, PNG, WEBP และการถ่ายภาพจากกล้อง</p>
+            <div class="flex flex-wrap items-center justify-center gap-2.5">
+              <button type="button" onclick="openFilePicker(event)"
+                class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-colors">
+                เลือกรูปภาพจากเครื่อง
+              </button>
+              <button type="button" onclick="openCameraPicker(event)"
+                class="px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-bold transition-colors">
+                ถ่ายภาพด้วยกล้อง
+              </button>
+            </div>
+          </div>
+
+          <!-- Persistent Preview Image Container -->
+          <div id="scanner-preview-box" class="hidden space-y-4">
+            <div class="relative rounded-2xl overflow-hidden bg-slate-900 border border-slate-200 max-h-80 flex items-center justify-center">
+              <img id="scanner-preview-img" src="" alt="รูปอาหารที่เลือก" class="w-full max-h-80 object-contain" />
+              <div id="scanner-loading-overlay" class="hidden absolute inset-0 bg-slate-900/75 flex flex-col items-center justify-center p-4 text-center text-white">
+                <div class="absolute inset-x-0 top-0 h-1 bg-emerald-400 shadow-[0_0_14px_2px_rgba(52,211,153,0.9)] animate-scanBeam"></div>
+                <div class="w-10 h-10 rounded-full border-4 border-emerald-400/30 border-t-emerald-400 animate-spin mb-2.5"></div>
+                <p id="scanner-loading-text" class="text-sm font-bold">กำลังวิเคราะห์รูปภาพ...</p>
+                <p class="text-xs text-slate-300 mt-0.5">กำลังประเมินชนิดอาหาร แคลอรี่ และสารอาหารหลัก</p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2.5">
+              <div class="flex items-center gap-2">
+                <select id="scanner-meal-select"
+                  class="px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-800 focus:outline-none focus:border-emerald-500">
+                  <option value="เช้า">มื้อเช้า</option>
+                  <option value="กลางวัน" selected>มื้อกลางวัน</option>
+                  <option value="เย็น">มื้อเย็น</option>
+                  <option value="ของว่าง">ของว่าง</option>
+                </select>
+                <button id="btn-run-scan" type="button" onclick="runFoodScan()"
+                  class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-colors">
+                  วิเคราะห์รูปนี้
+                </button>
+              </div>
+              <button type="button" onclick="startRepeatedScan()"
+                class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-bold transition-colors">
+                สแกนรูปใหม่ / ถ่ายรูปต่อ
+              </button>
+            </div>
+          </div>
+
+          <!-- Non-Food / Poka-Yoke Detector Warning + Manual Override -->
+          <div id="scanner-nonfood-alert" class="hidden rounded-2xl bg-amber-50 border-2 border-amber-300 p-4 space-y-3">
+            <div class="flex items-start gap-3">
+              <div class="w-8 h-8 rounded-xl bg-amber-500 text-white font-bold flex items-center justify-center shrink-0">!</div>
+              <div class="text-xs text-amber-950 space-y-1 flex-1">
+                <p class="font-bold text-sm text-amber-900">Poka-Yoke: ตรวจพบว่าภาพอาจไม่ใช่อาหาร</p>
+                <p id="scanner-nonfood-reason" class="leading-relaxed"></p>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="manualOverrideNonFood()"
+                class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm transition-colors">
+                ยืนยันว่านี่คืออาหาร (คำนวณเลย)
+              </button>
+              <button type="button" onclick="startRepeatedScan()"
+                class="px-4 py-2 rounded-xl bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-semibold transition-colors">
+                สแกนรูปใหม่ / ถ่ายรูปต่อ
+              </button>
+            </div>
+          </div>
+
+          <!-- Editable Food Analysis Result, Multipliers & Macros -->
+          <div id="scanner-result-card" class="hidden rounded-2xl border-2 border-emerald-200 bg-emerald-50/40 p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="scanner-source-badge" class="px-2.5 py-1 rounded-full bg-emerald-600 text-white text-xs font-bold">Gemini Vision AI</span>
+                <span id="scanner-confidence-badge" class="px-2.5 py-1 rounded-full bg-white border border-emerald-200 text-emerald-800 text-xs font-semibold">ความมั่นใจ -</span>
+              </div>
+              <button type="button" onclick="startRepeatedScan()"
+                class="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold">
+                สแกนรูปใหม่ / ถ่ายรูปต่อ
+              </button>
+            </div>
+
+            <p id="scanner-notes-text" class="text-xs text-slate-600 bg-white/90 rounded-xl p-3 border border-emerald-100"></p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="scan-dish-name" class="block text-xs font-bold text-slate-700 mb-1">ชื่อเมนูอาหาร (แก้ไขได้)</label>
+                <input id="scan-dish-name" type="text"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:border-emerald-500" />
+              </div>
+              <div>
+                <label for="scan-ingredients" class="block text-xs font-bold text-slate-700 mb-1">ส่วนประกอบหลัก (แก้ไขได้)</label>
+                <input id="scan-ingredients" type="text"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-medium text-slate-800 focus:outline-none focus:border-emerald-500" />
+              </div>
+            </div>
+
+            <!-- Portion Multiplier Buttons: 0.5x / 1x / 1.5x / 2x -->
+            <div>
+              <span class="block text-xs font-bold text-slate-700 mb-1.5">ตัวคูณปริมาณ:</span>
+              <div class="grid grid-cols-4 gap-2">
+                <button type="button" data-mult="0.5" onclick="setScanMultiplier(0.5)" class="scan-mult-btn py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-bold">0.5x</button>
+                <button type="button" data-mult="1" onclick="setScanMultiplier(1)" class="scan-mult-btn py-2 rounded-xl border-2 border-emerald-600 bg-emerald-600 text-white text-xs font-bold">1x</button>
+                <button type="button" data-mult="1.5" onclick="setScanMultiplier(1.5)" class="scan-mult-btn py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-bold">1.5x</button>
+                <button type="button" data-mult="2" onclick="setScanMultiplier(2)" class="scan-mult-btn py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-bold">2x</button>
+              </div>
+            </div>
+
+            <!-- Editable Macros -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div class="bg-white rounded-xl p-2.5 border border-emerald-200">
+                <label for="scan-cal" class="block text-[11px] font-bold text-emerald-700 mb-1">แคลอรี่ (kcal)</label>
+                <input id="scan-cal" type="number" min="0" step="1" class="w-full text-base font-bold text-slate-900 tabular-nums focus:outline-none" />
+              </div>
+              <div class="bg-white rounded-xl p-2.5 border border-teal-200">
+                <label for="scan-pro" class="block text-[11px] font-bold text-teal-700 mb-1">โปรตีน (กรัม)</label>
+                <input id="scan-pro" type="number" min="0" step="0.1" class="w-full text-base font-bold text-slate-900 tabular-nums focus:outline-none" />
+              </div>
+              <div class="bg-white rounded-xl p-2.5 border border-sky-200">
+                <label for="scan-carbs" class="block text-[11px] font-bold text-sky-700 mb-1">คาร์บ (กรัม)</label>
+                <input id="scan-carbs" type="number" min="0" step="0.1" class="w-full text-base font-bold text-slate-900 tabular-nums focus:outline-none" />
+              </div>
+              <div class="bg-white rounded-xl p-2.5 border border-amber-200">
+                <label for="scan-fat" class="block text-[11px] font-bold text-amber-700 mb-1">ไขมัน (กรัม)</label>
+                <input id="scan-fat" type="number" min="0" step="0.1" class="w-full text-base font-bold text-slate-900 tabular-nums focus:outline-none" />
+              </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+              <button type="button" onclick="saveScannedFoodToDashboard()"
+                class="flex-1 py-3 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-md shadow-emerald-600/20 transition-colors">
+                บันทึกลงรายการวันนี้
+              </button>
+              <button type="button" onclick="startRepeatedScan()"
+                class="py-3 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-sm font-semibold transition-colors">
+                สแกนรูปใหม่ / ถ่ายรูปต่อ
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- TAB 4: อาหารไทย (SEARCH, FILTER, FAVORITES, CUSTOM DISH CREATOR)   -->
+    <!-- ================================================================== -->
+    <section id="tab-food" class="tab-panel hidden animate-fadeUp space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-display text-base sm:text-lg font-bold text-slate-900">แคตตาล็อกอาหารไทย</h2>
+            <p class="text-xs text-slate-500">ค้นหาเมนู กรองหมวดหมู่ ติดดาวเมนูโปรด สร้างเมนูใหม่ หรือบันทึกลงรายการวันนี้</p>
+          </div>
+          <button type="button" onclick="toggleCustomMenuForm()"
+            class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition-colors">
+            + สร้างเมนูใหม่
+          </button>
+        </div>
+
+        <!-- Custom Dish Creator Form -->
+        <div id="custom-menu-box" class="hidden rounded-2xl border-2 border-emerald-200 bg-emerald-50/40 p-4 space-y-3">
+          <p class="text-xs font-bold text-emerald-950">สร้างเมนูอาหารใหม่ (บันทึกใน localStorage)</p>
+          <div class="grid grid-cols-1 sm:grid-cols-6 gap-2.5">
+            <input id="new-food-name" type="text" placeholder="ชื่อเมนู *"
+              class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900" />
+            <input id="new-food-unit" type="text" placeholder="หน่วย เช่น 1 จาน *"
+              class="sm:col-span-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-medium text-slate-900" />
+            <input id="new-food-cal" type="number" min="0" step="1" placeholder="kcal *"
+              class="sm:col-span-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900" />
+            <input id="new-food-pro" type="number" min="0" step="0.1" placeholder="โปรตีน (ก.) *"
+              class="sm:col-span-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900" />
+            <button type="button" onclick="createCustomThaiFood()"
+              class="sm:col-span-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
+              บันทึกเมนู
+            </button>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <input id="new-food-carbs" type="number" min="0" step="0.1" placeholder="คาร์บ (ก.)"
+              class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-900" />
+            <input id="new-food-fat" type="number" min="0" step="0.1" placeholder="ไขมัน (ก.)"
+              class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-900" />
+            <select id="new-food-cat"
+              class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800">
+              <option value="main">จานเดียว</option>
+              <option value="protein">โปรตีน</option>
+              <option value="soup">ต้ม / แกง</option>
+              <option value="snack">ของว่าง / ผลไม้</option>
+            </select>
+            <p id="new-food-err" class="hidden text-xs font-semibold text-rose-600 self-center"></p>
+          </div>
+        </div>
+
+        <!-- Meal Selector + Search Input -->
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <select id="food-tab-meal"
+            class="sm:col-span-3 px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-800 focus:outline-none focus:border-emerald-500">
+            <option value="เช้า">มื้อเช้า</option>
+            <option value="กลางวัน" selected>มื้อกลางวัน</option>
+            <option value="เย็น">มื้อเย็น</option>
+            <option value="ของว่าง">ของว่าง</option>
+          </select>
+          <input id="food-search-input" type="text" placeholder="ค้นหาชื่อเมนู เช่น กะเพรา ก๋วยเตี๋ยว อกไก่ ต้มยำ..."
+            class="sm:col-span-9 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-emerald-500" />
+        </div>
+
+        <!-- Category & Favorites Filter Chips -->
+        <div class="flex flex-wrap gap-2">
+          <button type="button" data-filter="all" onclick="setFoodFilter('all')" class="food-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-600 text-white">ทั้งหมด</button>
+          <button type="button" data-filter="fav" onclick="setFoodFilter('fav')" class="food-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">เมนูโปรด</button>
+          <button type="button" data-filter="main" onclick="setFoodFilter('main')" class="food-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">จานเดียว</button>
+          <button type="button" data-filter="protein" onclick="setFoodFilter('protein')" class="food-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">โปรตีน</button>
+          <button type="button" data-filter="soup" onclick="setFoodFilter('soup')" class="food-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">ต้ม / แกง</button>
+          <button type="button" data-filter="snack" onclick="setFoodFilter('snack')" class="food-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">ของว่าง / ผลไม้</button>
+        </div>
+
+        <!-- Food Items Grid -->
+        <div id="food-catalog-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== CLEAR LOG CONFIRMATION MODAL ==================== -->
+  <div id="clear-log-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 space-y-4">
+      <h3 class="font-display text-base font-bold text-slate-900">ยืนยันการล้างรายการอาหารวันนี้?</h3>
+      <p class="text-xs text-slate-600">รายการอาหารที่บันทึกในวันนี้ทั้งหมดจะถูกลบออกจากสรุปวันนี้</p>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeClearConfirmModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">ยกเลิก</button>
+        <button type="button" onclick="confirmClearTodayLog()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-xs font-bold text-white">ยืนยันล้าง</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST BANNER ==================== -->
+  <div id="toast-banner" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 px-4 py-3 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-xl">
+    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toast-text"></span>
+  </div>
+
+  <!-- ==================== JAVASCRIPT APPLICATION LOGIC ==================== -->
+  <script>
+    const STORAGE_KEY = 'calpro_application_state_v4';
+    const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+    const GEMINI_API_VERSIONS = ['v1beta', 'v1'];
+    const GEMINI_FALLBACK_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-4-hydrogen'];
+
+    const DEFAULT_THAI_FOODS = [
+      { id: 'tf_01', name: 'ข้าวกะเพราอกไก่ไข่ดาว', unit: '1 จาน', cal: 560, pro: 36, carbs: 58, fat: 18, cat: 'main' },
+      { id: 'tf_02', name: 'ผัดกะเพราหมูกรอบราดข้าว', unit: '1 จาน', cal: 750, pro: 24, carbs: 72, fat: 38, cat: 'main' },
+      { id: 'tf_03', name: 'ข้าวมันไก่ต้มไม่หนัง', unit: '1 จาน', cal: 490, pro: 28, carbs: 62, fat: 13, cat: 'main' },
+      { id: 'tf_04', name: 'ก๋วยเตี๋ยวเส้นเล็กต้มยำ', unit: '1 ชาม', cal: 360, pro: 20, carbs: 48, fat: 9, cat: 'main' },
+      { id: 'tf_05', name: 'สุกี้น้ำไก่', unit: '1 ชาม', cal: 345, pro: 27, carbs: 42, fat: 7, cat: 'main' },
+      { id: 'tf_06', name: 'ข้าวต้มปลา', unit: '1 ชาม', cal: 280, pro: 22, carbs: 38, fat: 4, cat: 'main' },
+      { id: 'tf_07', name: 'ผัดไทยกุ้งสด', unit: '1 จาน', cal: 545, pro: 22, carbs: 72, fat: 18, cat: 'main' },
+      { id: 'tf_08', name: 'อกไก่ย่าง / ต้ม', unit: '100 กรัม', cal: 165, pro: 31, carbs: 0, fat: 3.6, cat: 'protein' },
+      { id: 'tf_09', name: 'ไข่ต้ม', unit: '1 ฟอง', cal: 75, pro: 6.5, carbs: 0.6, fat: 5, cat: 'protein' },
+      { id: 'tf_10', name: 'แซลมอนย่าง', unit: '100 กรัม', cal: 208, pro: 20, carbs: 0, fat: 13, cat: 'protein' },
+      { id: 'tf_11', name: 'เวย์โปรตีน', unit: '1 สกู๊ป', cal: 120, pro: 24, carbs: 3, fat: 1.5, cat: 'protein' },
+      { id: 'tf_12', name: 'ต้มยำกุ้งน้ำใส', unit: '1 ถ้วย', cal: 140, pro: 18, carbs: 8, fat: 4, cat: 'soup' },
+      { id: 'tf_13', name: 'แกงจืดเต้าหู้หมูสับ', unit: '1 ถ้วย', cal: 160, pro: 14, carbs: 8, fat: 7, cat: 'soup' },
+      { id: 'tf_14', name: 'แกงส้มชะอมกุ้ง', unit: '1 ถ้วย', cal: 195, pro: 15, carbs: 14, fat: 9, cat: 'soup' },
+      { id: 'tf_15', name: 'ส้มตำไทย', unit: '1 จาน', cal: 120, pro: 4, carbs: 22, fat: 2, cat: 'snack' },
+      { id: 'tf_16', name: 'กล้วยหอม', unit: '1 ลูก', cal: 105, pro: 1.3, carbs: 27, fat: 0.4, cat: 'snack' },
+      { id: 'tf_17', name: 'นมถั่วเหลือง', unit: '1 กล่อง', cal: 130, pro: 8, carbs: 14, fat: 4.5, cat: 'snack' },
+      { id: 'tf_18', name: 'โยเกิร์ตธรรมชาติ', unit: '1 ถ้วย', cal: 95, pro: 5, carbs: 12, fat: 3, cat: 'snack' }
+    ];
+
+    const QUICK_CHIP_MENUS = [
+      { name: 'ข้าวกะเพราอกไก่ไข่ดาว', cal: 560, pro: 36, carbs: 58, fat: 18, ingredients: 'ข้าวสวย, อกไก่, ใบกะเพรา, ไข่ดาว' },
+      { name: 'ข้าวมันไก่ต้มไม่หนัง', cal: 490, pro: 28, carbs: 62, fat: 13, ingredients: 'ข้าวมัน, เนื้อไก่ต้ม, น้ำจิ้มเต้าเจี้ยว' },
+      { name: 'สุกี้น้ำไก่', cal: 345, pro: 27, carbs: 42, fat: 7, ingredients: 'วุ้นเส้น, อกไก่, ผักกาดขาว, ผักบุ้ง, ไข่' },
+      { name: 'ข้าวต้มปลา', cal: 280, pro: 22, carbs: 38, fat: 4, ingredients: 'ข้าวสวย, เนื้อปลา, ขิงซอย, ต้นหอม' },
+      { name: 'ต้มยำกุ้งน้ำใส', cal: 140, pro: 18, carbs: 8, fat: 4, ingredients: 'กุ้งสด, เห็ด, ตะไคร้, ใบมะกรูด, มะนาว' }
+    ];
+
+    let appState = {
+      apiConfig: {
+        apiKey: '',
+        model: DEFAULT_MODEL,
+        discoveredModels: []
+      },
+      profile: {
+        mode: 'maintain',
+        gender: 'male',
+        age: 22,
+        weight: 68,
+        height: 172,
+        activity: 1.375,
+        changeKg: 4,
+        weeks: 8
+      },
+      plan: null,
+      logs: [],
+      waterMl: 0,
+      favorites: ['tf_01', 'tf_08', 'tf_09'],
+      customFoods: []
+    };
+
+    let activeScanImageBase64 = null;
+    let activeScanImageMime = 'image/jpeg';
+    let activeScanBaseEstimate = null;
+    let activeScanMultiplier = 1;
+    let activeFoodFilter = 'all';
+    let activeFoodSearch = '';
+    let toastTimeoutId = null;
+
+    // ==================== STATE PERSISTENCE ====================
+    function loadAppState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            appState = {
+              apiConfig: {
+                apiKey: parsed.apiConfig && typeof parsed.apiConfig.apiKey === 'string' ? parsed.apiConfig.apiKey : '',
+                model: parsed.apiConfig && typeof parsed.apiConfig.model === 'string' && parsed.apiConfig.model.trim()
+                  ? parsed.apiConfig.model.trim()
+                  : DEFAULT_MODEL,
+                discoveredModels: parsed.apiConfig && Array.isArray(parsed.apiConfig.discoveredModels)
+                  ? parsed.apiConfig.discoveredModels
+                  : []
+              },
+              profile: {
+                mode: parsed.profile && parsed.profile.mode ? parsed.profile.mode : 'maintain',
+                gender: parsed.profile && parsed.profile.gender ? parsed.profile.gender : 'male',
+                age: parsed.profile && Number(parsed.profile.age) ? Number(parsed.profile.age) : 22,
+                weight: parsed.profile && Number(parsed.profile.weight) ? Number(parsed.profile.weight) : 68,
+                height: parsed.profile && Number(parsed.profile.height) ? Number(parsed.profile.height) : 172,
+                activity: parsed.profile && Number(parsed.profile.activity) ? Number(parsed.profile.activity) : 1.375,
+                changeKg: parsed.profile && Number(parsed.profile.changeKg) ? Number(parsed.profile.changeKg) : 4,
+                weeks: parsed.profile && Number(parsed.profile.weeks) ? Number(parsed.profile.weeks) : 8
+              },
+              plan: parsed.plan && typeof parsed.plan === 'object' ? parsed.plan : null,
+              logs: Array.isArray(parsed.logs) ? parsed.logs : [],
+              waterMl: Number(parsed.waterMl) || 0,
+              favorites: Array.isArray(parsed.favorites) ? parsed.favorites : ['tf_01', 'tf_08', 'tf_09'],
+              customFoods: Array.isArray(parsed.customFoods) ? parsed.customFoods : []
+            };
+          }
+        }
+      } catch (err) {
+        console.warn('Failed to load state from localStorage:', err);
+      }
+
+      if (!appState.plan) {
+        appState.plan = calculatePlanFromProfile(appState.profile);
+      }
+    }
+
+    function saveAppState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (err) {
+        console.warn('Failed to save state to localStorage:', err);
+      }
+    }
+
+    // ==================== GLOBAL TAB SWITCHER ====================
+    function switchTab(tabName) {
+      const validTabs = ['dashboard', 'planner', 'scanner', 'food'];
+      const targetTab = validTabs.includes(tabName) ? tabName : 'dashboard';
+
+      validTabs.forEach((name) => {
+        const panel = document.getElementById('tab-' + name);
+        const btn = document.getElementById('nav-' + name);
+        if (panel) {
+          panel.classList.toggle('hidden', name !== targetTab);
+        }
+        if (btn) {
+          btn.className = name === targetTab
+            ? 'nav-tab flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-semibold transition-all bg-emerald-600 text-white shadow-sm'
+            : 'nav-tab flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-semibold transition-all text-slate-600 hover:bg-slate-100';
+        }
+      });
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    window.switchTab = switchTab;
+
+    // ==================== TOAST & MODAL ====================
+    function showToast(message) {
+      const banner = document.getElementById('toast-banner');
+      const textEl = document.getElementById('toast-text');
+      if (!banner || !textEl) return;
+      textEl.textContent = message;
+      banner.classList.remove('hidden');
+      banner.classList.add('flex');
+      clearTimeout(toastTimeoutId);
+      toastTimeoutId = setTimeout(() => {
+        banner.classList.add('hidden');
+        banner.classList.remove('flex');
+      }, 2600);
+    }
+
+    function openClearConfirmModal() {
+      if (appState.logs.length === 0) {
+        showToast('ยังไม่มีรายการอาหารในวันนี้');
+        return;
+      }
+      const modal = document.getElementById('clear-log-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeClearConfirmModal() {
+      const modal = document.getElementById('clear-log-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmClearTodayLog() {
+      appState.logs = [];
+      saveAppState();
+      renderDashboard();
+      closeClearConfirmModal();
+      showToast('ล้างรายการอาหารวันนี้เรียบร้อยแล้ว');
+    }
+
+    // ==================== WEIGHT PLANNER (LOSE / GAIN / MAINTAIN) ====================
+    function selectPlannerMode(mode) {
+      appState.profile.mode = mode;
+      const modes = ['lose', 'maintain', 'gain'];
+      modes.forEach((m) => {
+        const btn = document.getElementById('mode-btn-' + m);
+        if (!btn) return;
+        const active = m === mode;
+        btn.className = active
+          ? 'mode-btn py-2.5 px-2 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-900 text-xs font-bold shadow-sm'
+          : 'mode-btn py-2.5 px-2 rounded-xl border-2 border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-xs font-bold';
+      });
+
+      const changeBox = document.getElementById('change-kg-container');
+      const labelKg = document.getElementById('label-change-kg');
+      if (changeBox && labelKg) {
+        if (mode === 'maintain') {
+          changeBox.classList.add('hidden');
+        } else {
+          changeBox.classList.remove('hidden');
+          labelKg.textContent = mode === 'lose' ? 'เป้าหมายลด (กก.)' : 'เป้าหมายเพิ่ม (กก.)';
+        }
+      }
+    }
+
+    function calculatePlanFromProfile(profile) {
+      const age = Math.min(100, Math.max(10, Number(profile.age) || 22));
+      const weight = Math.min(300, Math.max(25, Number(profile.weight) || 68));
+      const height = Math.min(250, Math.max(100, Number(profile.height) || 172));
+      const activity = Number(profile.activity) || 1.375;
+      const mode = profile.mode || 'maintain';
+      const changeKg = Math.min(100, Math.max(0.5, Number(profile.changeKg) || 4));
+      const weeks = Math.min(104, Math.max(1, Number(profile.weeks) || 8));
+
+      const sexOffset = profile.gender === 'female' ? -161 : 5;
+      const bmr = Math.round((10 * weight) + (6.25 * height) - (5 * age) + sexOffset);
+      const tdee = Math.round(bmr * activity);
+
+      let targetWeight = weight;
+      let weeklyRate = 0;
+      let dailyDelta = 0;
+      const warnings = [];
+
+      if (mode === 'lose') {
+        targetWeight = Math.round((weight - changeKg) * 10) / 10;
+        weeklyRate = Math.round((changeKg / weeks) * 100) / 100;
+        dailyDelta = -Math.round((weeklyRate * 7700) / 7);
+        if (weeklyRate > 1.0) {
+          warnings.push('อัตราการลดน้ำหนักเร็วกว่า 1.0 กก./สัปดาห์ อาจกระทบมวลกล้ามเนื้อ');
+        }
+        if (tdee + dailyDelta < bmr) {
+          warnings.push('แคลอรี่เป้าหมายต่ำกว่าค่า BMR ควรขยายจำนวนสัปดาห์เพิ่มเติม');
+        }
+      } else if (mode === 'gain') {
+        targetWeight = Math.round((weight + changeKg) * 10) / 10;
+        weeklyRate = Math.round((changeKg / weeks) * 100) / 100;
+        dailyDelta = Math.round((weeklyRate * 7700) / 7);
+        if (weeklyRate > 0.75) {
+          warnings.push('อัตราการเพิ่มน้ำหนักเร็วเกินไป อาจเพิ่มไขมันสะสมมากกว่ากล้ามเนื้อ');
+        }
+      }
+
+      const targetCal = Math.max(1000, tdee + dailyDelta);
+      const proPerKg = mode === 'maintain' ? 1.5 : 1.9;
+      const targetPro = Math.round(weight * proPerKg);
+      const targetFat = Math.max(25, Math.round((targetCal * 0.25) / 9));
+      const targetCarbs = Math.max(20, Math.round((targetCal - (targetPro * 4) - (targetFat * 9)) / 4));
+
+      return {
+        mode: mode,
+        weightNow: weight,
+        targetWeight: targetWeight,
+        weeks: weeks,
+        weeklyRate: weeklyRate,
+        bmr: bmr,
+        tdee: tdee,
+        dailyDelta: dailyDelta,
+        targetCal: targetCal,
+        targetPro: targetPro,
+        targetCarbs: targetCarbs,
+        targetFat: targetFat,
+        warnings: warnings
+      };
+    }
+
+    function handlePlannerSave(event) {
+      event.preventDefault();
+      const genderRadio = document.querySelector('input[name="gender"]:checked');
+      appState.profile = {
+        mode: appState.profile.mode || 'maintain',
+        gender: genderRadio ? genderRadio.value : 'male',
+        age: Number(document.getElementById('input-age').value) || 22,
+        weight: Number(document.getElementById('input-weight').value) || 68,
+        height: Number(document.getElementById('input-height').value) || 172,
+        activity: Number(document.getElementById('input-activity').value) || 1.375,
+        changeKg: Number(document.getElementById('input-change-kg').value) || 4,
+        weeks: Number(document.getElementById('input-weeks').value) || 8
+      };
+
+      appState.plan = calculatePlanFromProfile(appState.profile);
+      saveAppState();
+      renderPlannerView();
+      renderDashboard();
+      showToast('คำนวณและบันทึกแผนน้ำหนักเรียบร้อยแล้ว');
+    }
+
+    function renderPlannerView() {
+      const p = appState.profile;
+      const plan = appState.plan || calculatePlanFromProfile(p);
+
+      const gRadio = document.querySelector('input[name="gender"][value="' + p.gender + '"]');
+      if (gRadio) gRadio.checked = true;
+      document.getElementById('input-age').value = p.age;
+      document.getElementById('input-weight').value = p.weight;
+      document.getElementById('input-height').value = p.height;
+      document.getElementById('input-activity').value = String(p.activity);
+      document.getElementById('input-change-kg').value = p.changeKg;
+      document.getElementById('input-weeks').value = p.weeks;
+      selectPlannerMode(p.mode);
+
+      const warnBox = document.getElementById('planner-safety-warning');
+      if (plan.warnings && plan.warnings.length > 0) {
+        warnBox.innerHTML = '<strong>ข้อควรระวังด้านความปลอดภัย:</strong> ' + escapeHtml(plan.warnings.join(' • '));
+        warnBox.classList.remove('hidden');
+      } else {
+        warnBox.classList.add('hidden');
+      }
+
+      const modeLabel = plan.mode === 'lose' ? 'ลดน้ำหนัก' : (plan.mode === 'gain' ? 'เพิ่มน้ำหนัก' : 'รักษาสมดุล');
+      document.getElementById('plan-mode-pill').textContent = modeLabel;
+      document.getElementById('res-bmr').textContent = plan.bmr.toLocaleString('th-TH');
+      document.getElementById('res-tdee').textContent = plan.tdee.toLocaleString('th-TH');
+      document.getElementById('res-target-cal').textContent = plan.targetCal.toLocaleString('th-TH');
+      document.getElementById('res-delta-note').textContent = plan.dailyDelta === 0
+        ? '0 kcal/วัน (สมดุล)'
+        : (plan.dailyDelta > 0 ? '+' + plan.dailyDelta + ' kcal/วัน' : plan.dailyDelta + ' kcal/วัน');
+      document.getElementById('res-target-pro').textContent = plan.targetPro + ' g';
+      document.getElementById('res-macro-sub').textContent = 'คาร์บ ' + plan.targetCarbs + 'g • ไขมัน ' + plan.targetFat + 'g';
+
+      renderWeightSvgChart(plan);
+      renderOneDayThaiMealTable(plan);
+    }
+
+    function renderWeightSvgChart(plan) {
+      const box = document.getElementById('weight-chart-box');
+      if (!box) return;
+      const w = 540;
+      const h = 170;
+      const padL = 42;
+      const padR = 20;
+      const padT = 18;
+      const padB = 28;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      const steps = Math.min(8, Math.max(1, plan.weeks));
+      const pts = [];
+      for (let i = 0; i <= steps; i++) {
+        const wk = Math.round((i / steps) * plan.weeks);
+        const val = plan.weightNow + ((plan.targetWeight - plan.weightNow) * (i / steps));
+        pts.push({ week: wk, weight: Math.round(val * 10) / 10 });
+      }
+
+      let minVal = Math.min.apply(null, pts.map((pt) => pt.weight)) - 1.5;
+      let maxVal = Math.max.apply(null, pts.map((pt) => pt.weight)) + 1.5;
+      if (maxVal - minVal < 2) {
+        minVal -= 1;
+        maxVal += 1;
+      }
+
+      const xAt = (idx) => padL + (idx / steps) * plotW;
+      const yAt = (val) => padT + ((maxVal - val) / (maxVal - minVal)) * plotH;
+
+      const pathStr = pts.map((pt, idx) => (idx === 0 ? 'M ' : 'L ') + xAt(idx) + ' ' + yAt(pt.weight)).join(' ');
+      const labelsStr = pts.map((pt, idx) => {
+        if (idx !== 0 && idx !== steps && idx !== Math.floor(steps / 2)) return '';
+        return '<text x="' + xAt(idx) + '" y="' + (h - 8) + '" text-anchor="middle" fill="#475569" font-size="10">ส.' + pt.week + '</text>';
+      }).join('');
+
+      document.getElementById('chart-range-label').textContent = plan.weightNow + ' กก. → ' + plan.targetWeight + ' กก.';
+      box.innerHTML =
+        '<svg viewBox="0 0 ' + w + ' ' + h + '" class="w-full h-auto">' +
+        '<line x1="' + padL + '" y1="' + padT + '" x2="' + padL + '" y2="' + (h - padB) + '" stroke="#cbd5e1" />' +
+        '<line x1="' + padL + '" y1="' + (h - padB) + '" x2="' + (w - padR) + '" y2="' + (h - padB) + '" stroke="#cbd5e1" />' +
+        '<text x="' + (padL - 6) + '" y="' + (padT + 4) + '" text-anchor="end" fill="#64748b" font-size="10">' + maxVal.toFixed(1) + '</text>' +
+        '<text x="' + (padL - 6) + '" y="' + (h - padB) + '" text-anchor="end" fill="#64748b" font-size="10">' + minVal.toFixed(1) + '</text>' +
+        '<path d="' + pathStr + '" fill="none" stroke="#059669" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />' +
+        labelsStr +
+        '</svg>';
+    }
+
+    function getSampleOneDayThaiMeals(plan) {
+      const calScale = (plan.targetCal || 2000) / 2000;
+      const proScale = (plan.targetPro || 100) / 100;
+      return [
+        {
+          meal: 'เช้า',
+          name: 'ข้าวต้มปลา + ไข่ต้ม 1 ฟอง',
+          cal: Math.round(355 * calScale),
+          pro: Math.round(28.5 * proScale * 10) / 10,
+          carbs: Math.round(39 * calScale),
+          fat: Math.round(9 * calScale)
+        },
+        {
+          meal: 'กลางวัน',
+          name: 'ข้าวกะเพราอกไก่ไข่ดาว',
+          cal: Math.round(560 * calScale),
+          pro: Math.round(36 * proScale * 10) / 10,
+          carbs: Math.round(58 * calScale),
+          fat: Math.round(18 * calScale)
+        },
+        {
+          meal: 'เย็น',
+          name: 'สุกี้น้ำไก่ + อกไก่ย่าง 100 ก.',
+          cal: Math.round(510 * calScale),
+          pro: Math.round(58 * proScale * 10) / 10,
+          carbs: Math.round(42 * calScale),
+          fat: Math.round(11 * calScale)
+        },
+        {
+          meal: 'ของว่าง',
+          name: 'นมถั่วเหลือง 1 กล่อง + กล้วยหอม 1 ลูก',
+          cal: Math.round(235 * calScale),
+          pro: Math.round(9.3 * proScale * 10) / 10,
+          carbs: Math.round(41 * calScale),
+          fat: Math.round(5 * calScale)
+        }
+      ];
+    }
+
+    function renderOneDayThaiMealTable(plan) {
+      const tbody = document.getElementById('day-meal-table-body');
+      if (!tbody) return;
+      const rows = getSampleOneDayThaiMeals(plan);
+      tbody.innerHTML = rows.map((row, idx) =>
+        '<tr class="hover:bg-slate-50">' +
+        '<td class="py-2.5 px-3 font-bold text-emerald-700">' + escapeHtml(row.meal) + '</td>' +
+        '<td class="py-2.5 px-3 font-semibold text-slate-800">' + escapeHtml(row.name) + '</td>' +
+        '<td class="py-2.5 px-3 text-right font-bold text-slate-900 tabular-nums">' + row.cal + ' kcal</td>' +
+        '<td class="py-2.5 px-3 text-right font-bold text-teal-700 tabular-nums">' + row.pro + ' g</td>' +
+        '<td class="py-2.5 px-3 text-right">' +
+        '<button type="button" onclick="addSampleRowToLog(' + idx + ')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold">+ เพิ่ม</button>' +
+        '</td>' +
+        '</tr>'
+      ).join('');
+    }
+
+    function addSampleRowToLog(index) {
+      const plan = appState.plan || calculatePlanFromProfile(appState.profile);
+      const row = getSampleOneDayThaiMeals(plan)[index];
+      if (!row) return;
+      appState.logs.unshift({
+        id: 'log_' + Date.now() + '_' + index,
+        meal: row.meal,
+        name: row.name,
+        unit: '1 ชุด',
+        qty: 1,
+        cal: row.cal,
+        pro: row.pro,
+        carbs: row.carbs,
+        fat: row.fat,
+        source: 'แผน 1 วัน'
+      });
+      saveAppState();
+      renderDashboard();
+      showToast('เพิ่ม "' + row.name + '" ลงรายการวันนี้แล้ว');
+    }
+
+    function applySampleDayPlanToLog() {
+      const plan = appState.plan || calculatePlanFromProfile(appState.profile);
+      const rows = getSampleOneDayThaiMeals(plan);
+      rows.forEach((row, idx) => {
+        appState.logs.unshift({
+          id: 'log_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
+          meal: row.meal,
+          name: row.name,
+          unit: '1 ชุด',
+          qty: 1,
+          cal: row.cal,
+          pro: row.pro,
+          carbs: row.carbs,
+          fat: row.fat,
+          source: 'แผน 1 วัน'
+        });
+      });
+      saveAppState();
+      renderDashboard();
+      showToast('เพิ่มแผนอาหารไทย 1 วัน (4 มื้อ) ลงสรุปวันนี้แล้ว');
+      window.switchTab('dashboard');
+    }
+
+    // ==================== GEMINI API KEY, LISTMODELS & FALLBACK ====================
+    function populateModelSelectOptions(selectedModel) {
+      const selectEl = document.getElementById('gemini-model-select');
+      if (!selectEl) return;
+
+      const baseModels = [
+        { id: 'gemini-3.5-flash-lite', label: 'gemini-3.5-flash-lite (ค่าเริ่มต้น • เร็วและประหยัด)' },
+        { id: 'gemini-3.8-flash', label: 'gemini-3.8-flash (สายเร็ว • สมดุล)' },
+        { id: 'gemini-4-hydrogen', label: 'gemini-4-hydrogen (สายรุ่นใหม่ • ประสิทธิภาพสูง)' }
+      ];
+
+      const knownIds = new Set(baseModels.map((m) => m.id));
+      const discovered = Array.isArray(appState.apiConfig.discoveredModels) ? appState.apiConfig.discoveredModels : [];
+      discovered.forEach((modelId) => {
+        if (modelId && !knownIds.has(modelId)) {
+          knownIds.add(modelId);
+          baseModels.push({ id: modelId, label: modelId + ' (พบจาก ListModels)' });
+        }
+      });
+
+      if (selectedModel && !knownIds.has(selectedModel)) {
+        knownIds.add(selectedModel);
+        baseModels.unshift({ id: selectedModel, label: selectedModel + ' (ที่เลือกไว้)' });
+      }
+
+      selectEl.innerHTML = baseModels.map((opt) =>
+        '<option value="' + escapeHtml(opt.id) + '">' + escapeHtml(opt.label) + '</option>'
+      ).join('');
+
+      selectEl.value = selectedModel && knownIds.has(selectedModel) ? selectedModel : DEFAULT_MODEL;
+    }
+
+    async function fetchAvailableGeminiModels(apiKey) {
+      const foundModels = [];
+      const seen = new Set();
+
+      for (let v = 0; v < GEMINI_API_VERSIONS.length; v++) {
+        const version = GEMINI_API_VERSIONS[v];
+        const url = 'https://generativelanguage.googleapis.com/' + version + '/models?key=' + encodeURIComponent(apiKey);
+        try {
+          const resp = await fetch(url);
+          if (!resp.ok) continue;
+          const json = await resp.json();
+          const list = Array.isArray(json.models) ? json.models : [];
+          list.forEach((m) => {
+            const rawName = String(m.name || '').replace(/^models\//, '').trim();
+            const methods = Array.isArray(m.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
+            const supportsGen = methods.length === 0 || methods.includes('generateContent');
+            if (rawName && supportsGen && !seen.has(rawName)) {
+              seen.add(rawName);
+              foundModels.push(rawName);
+            }
+          });
+          if (foundModels.length > 0) {
+            return { models: foundModels, version: version };
+          }
+        } catch (_) {
+          // Try next API version
+        }
+      }
+
+      return { models: [], version: null };
+    }
+
+    async function discoverGeminiModels() {
+      const keyVal = (document.getElementById('gemini-api-key-input').value || '').trim();
+      const feedback = document.getElementById('api-test-feedback');
+      const btn = document.getElementById('btn-list-models');
+
+      if (!keyVal) {
+        feedback.className = 'text-xs font-semibold rounded-xl px-3 py-2 bg-amber-50 text-amber-900 border border-amber-200';
+        feedback.textContent = 'กรุณากรอก Gemini API Key ก่อนกดดึงรายชื่อโมเดล (ListModels)';
+        feedback.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      feedback.className = 'text-xs font-semibold rounded-xl px-3 py-2 bg-sky-50 text-sky-900 border border-sky-200';
+      feedback.textContent = 'กำลังดึงรายชื่อโมเดลจริงจาก endpoint (ListModels)...';
+      feedback.classList.remove('hidden');
+
+      try {
+        const result = await fetchAvailableGeminiModels(keyVal);
+        if (result.models.length > 0) {
+          appState.apiConfig.apiKey = keyVal;
+          appState.apiConfig.discoveredModels = result.models;
+          if (!result.models.includes(appState.apiConfig.model)) {
+            appState.apiConfig.model = result.models[0];
+          }
+          saveAppState();
+          populateModelSelectOptions(appState.apiConfig.model);
+          renderApiStatus();
+          feedback.className = 'text-xs font-semibold rounded-xl px-3 py-2 bg-emerald-50 text-emerald-800 border border-emerald-200';
+          feedback.textContent = 'พบโมเดลที่รองรับ ' + result.models.length + ' รุ่นบน ' + result.version + ': ' + result.models.slice(0, 6).join(', ');
+        } else {
+          feedback.className = 'text-xs font-semibold rounded-xl px-3 py-2 bg-amber-50 text-amber-900 border border-amber-200';
+          feedback.textContent = 'ไม่พบรายการโมเดลจาก ListModels หรือ API Key/โปรเจกต์ยังไม่ได้เปิดใช้งาน Generative Language API';
+        }
+      } catch (err) {
+        feedback.className = 'text-xs font-semibold rounded-xl px-3 py-2 bg-rose-50 text-rose-800 border border-rose-200';
+        feedback.textContent = 'ดึงรายชื่อโมเดลไม่สำเร็จ: ' + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function buildGeminiCandidatePairs(preferredModel) {
+      const orderedModels = [];
+      if (preferredModel) orderedModels.push(preferredModel);
+
+      const discovered = Array.isArray(appState.apiConfig.discoveredModels) ? appState.apiConfig.discoveredModels : [];
+      discovered.forEach((m) => {
+        if (!orderedModels.includes(m)) orderedModels.push(m);
+      });
+
+      GEMINI_FALLBACK_MODELS.forEach((m) => {
+        if (!orderedModels.includes(m)) orderedModels.push(m);
+      });
+
+      const pairs = [];
+      orderedModels.forEach((modelName) => {
+        GEMINI_API_VERSIONS.forEach((apiVersion) => {
+          pairs.push({ model: modelName, version: apiVersion });
+        });
+      });
+      return pairs;
+    }
+
+    function formatGeminiHttp404Message(modelName, detailText) {
+      return (
+        'ไม่พบโมเดล "' + modelName + '" บน endpoint (HTTP 404 • v1beta / v1) — ' +
+        'แนะนำกดปุ่ม ListModels เพื่อดึงโมเดลที่เปิดใช้งานได้จริงของคีย์นี้ หรือเลือกโมเดลอื่นในรายการ ' +
+        (detailText ? '(' + detailText + ')' : '')
+      );
+    }
+
+    async function callGeminiWithFallback(apiKey, preferredModel, partsPayload, extraConfig) {
+      const candidates = buildGeminiCandidatePairs(preferredModel);
+      let lastNon404Error = null;
+      let saw404 = false;
+      let last404Detail = '';
+
+      for (let i = 0; i < candidates.length; i++) {
+        const candidate = candidates[i];
+        const endpoint =
+          'https://generativelanguage.googleapis.com/' +
+          candidate.version +
+          '/models/' +
+          encodeURIComponent(candidate.model) +
+          ':generateContent?key=' +
+          encodeURIComponent(apiKey);
+
+        const bodyObj = {
+          contents: [{
+            role: 'user',
+            parts: partsPayload
+          }]
+        };
+        if (extraConfig && typeof extraConfig === 'object') {
+          bodyObj.generationConfig = extraConfig;
+        }
+
+        try {
+          const resp = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(bodyObj)
+          });
+
+          if (resp.ok) {
+            const data = await resp.json();
+            return {
+              data: data,
+              modelUsed: candidate.model,
+              versionUsed: candidate.version,
+              usedFallback: i > 0
+            };
+          }
+
+          let errDetail = 'HTTP ' + resp.status;
+          try {
+            const errJson = await resp.json();
+            if (errJson && errJson.error && errJson.error.message) {
+              errDetail = 'HTTP ' + resp.status + ': ' + errJson.error.message;
+            }
+          } catch (_) {
+            // Keep default HTTP status message
+          }
+
+          if (resp.status === 404) {
+            saw404 = true;
+            last404Detail = errDetail;
+            continue;
+          }
+
+          lastNon404Error = new Error(errDetail);
+          lastNon404Error.status = resp.status;
+          break;
+        } catch (networkErr) {
+          lastNon404Error = networkErr;
+          break;
+        }
+      }
+
+      if (saw404 && !lastNon404Error) {
+        const err404 = new Error(formatGeminiHttp404Message(preferredModel, last404Detail));
+        err404.status = 404;
+        throw err404;
+      }
+
+      throw lastNon404Error || new Error('ไม่สามารถเชื่อมต่อ Gemini API ได้');
+    }
+
+    function renderApiStatus() {
+      const keyInput = document.getElementById('gemini-api-key-input');
+      const badge = document.getElementById('api-status-badge');
+      const headerBadge = document.getElementById('header-engine-badge');
+      const headerDot = document.getElementById('header-engine-dot');
+      const headerText = document.getElementById('header-engine-text');
+
+      const activeModel = appState.apiConfig.model || DEFAULT_MODEL;
+      if (keyInput) keyInput.value = appState.apiConfig.apiKey || '';
+      populateModelSelectOptions(activeModel);
+
+      const hasKey = Boolean(appState.apiConfig.apiKey && appState.apiConfig.apiKey.trim().length > 0);
+      if (hasKey) {
+        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
+        badge.textContent = 'พร้อมใช้งาน Gemini Vision AI (' + activeModel + ')';
+        headerBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold';
+        headerDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        headerText.textContent = 'Gemini Vision AI';
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+        badge.textContent = 'โหมดสำรองในเครื่อง (ยังไม่ได้ใส่ API Key)';
+        headerBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold';
+        headerDot.className = 'w-2 h-2 rounded-full bg-amber-500';
+        headerText.textContent = 'โหมดสำรองในเครื่อง';
+      }
+    }
+
+    function saveApiKeySettings() {
+      const keyVal = (document.getElementById('gemini-api-key-input').value || '').trim();
+      const modelVal = document.getElementById('gemini-model-select').value || DEFAULT_MODEL;
+      appState.apiConfig.apiKey = keyVal;
+      appState.apiConfig.model = modelVal;
+      saveAppState();
+      renderApiStatus();
+      showToast(keyVal ? 'บันทึก API Key และโมเดล ' + modelVal + ' แล้ว' : 'ล้าง API Key แล้ว ใช้โหมดสำรองในเครื่อง');
+    }
+
+    async function testGeminiApiKey() {
+      const keyVal = (document.getElementById('gemini-api-key-input').value || '').trim();
+      const modelVal = document.getElementById('gemini-model-select').value || DEFAULT_MODEL;
+      const feedback = document.getElementById('api-test-feedback');
+      const btn = document.getElementById('btn-test-api-key');
+
+      if (!keyVal) {
+        feedback.className = 'text-xs font-semibold rounded-xl px-3 py-2 bg-amber-50 text-amber-900 border border-amber-200';
+        feedback.textContent = 'ยังไม่ได้กรอก API Key — ระบบจะใช้โหมดสำรองในเครื่องโดยอัตโนมัติ';
+        feedback.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      feedback.className = 'text-xs font-semibold rounded-xl px-3 py-2 bg-slate-100 text-slate-700';
+      feedback.textContent = 'กำลังทดสอบการเชื่อมต่อกับ Gemini API...';
+      feedback.classList.remove('hidden');
+
+      try {
+        const result = await callGeminiWithFallback(
+          keyVal,
+          modelVal,
+          [{ text: 'ตอบสั้นๆ ว่า OK' }],
+          null
+        );
+
+        const resolvedModel = result.modelUsed || modelVal;
+        appState.apiConfig.apiKey = keyVal;
+        appState.apiConfig.model = resolvedModel;
+        saveAppState();
+        renderApiStatus();
+
+        feedback.className = 'text-xs font-semibold rounded-xl px-3 py-2 bg-emerald-50 text-emerald-800 border border-emerald-200';
+        feedback.textContent = result.usedFallback
+          ? 'เชื่อมต่อสำเร็จผ่านโมเดลสำรอง ' + resolvedModel + ' (' + result.versionUsed + ') และอัปเดตตัวเลือกให้อัตโนมัติแล้ว'
+          : 'เชื่อมต่อ Gemini API สำเร็จ (' + resolvedModel + ' • ' + result.versionUsed + ') พร้อมสแกนรูปอาหารจริง';
+      } catch (err) {
+        const is404 = err && (err.status === 404 || String(err.message || '').indexOf('404') !== -1);
+        feedback.className = is404
+          ? 'text-xs font-semibold rounded-xl px-3.5 py-2.5 bg-amber-50 text-amber-950 border border-amber-300 leading-relaxed'
+          : 'text-xs font-semibold rounded-xl px-3 py-2 bg-rose-50 text-rose-800 border border-rose-200';
+        feedback.textContent = is404
+          ? err.message
+          : 'ทดสอบ API Key ไม่สำเร็จ (' + err.message + ') — สามารถใช้โหมดสำรองในเครื่องได้ตามปกติ';
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // ==================== AI FOOD SCANNER (CONTINUOUS + PREVIEW + POKAYOKE) ====================
+    function renderQuickFoodChips() {
+      const container = document.getElementById('quick-food-chips');
+      if (!container) return;
+      container.innerHTML = QUICK_CHIP_MENUS.map((item, idx) =>
+        '<button type="button" onclick="selectQuickFoodChip(' + idx + ')" ' +
+        'class="px-3 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs font-semibold transition-colors">' +
+        escapeHtml(item.name) + ' (' + item.cal + ' kcal)' +
+        '</button>'
+      ).join('');
+    }
+
+    function selectQuickFoodChip(idx) {
+      const item = QUICK_CHIP_MENUS[idx];
+      if (!item) return;
+      activeScanBaseEstimate = {
+        isFood: true,
+        dishName: item.name,
+        ingredients: item.ingredients,
+        calories: item.cal,
+        protein: item.pro,
+        carbs: item.carbs,
+        fat: item.fat,
+        confidence: 95,
+        sourceLabel: 'เลือกด่วนจากเมนูไทย',
+        notes: 'เลือกเมนูมาตรฐานจากฐานข้อมูลอาหารไทย สามารถปรับตัวคูณหรือแก้ไขตัวเลขได้ทันที'
+      };
+      document.getElementById('scanner-nonfood-alert').classList.add('hidden');
+      populateScannerResultCard(activeScanBaseEstimate, 1);
+      showToast('โหลดข้อมูล "' + item.name + '" แล้ว');
+    }
+
+    function openFilePicker(event) {
+      if (event) event.stopPropagation();
+      const input = document.getElementById('scanner-file-input');
+      input.value = '';
+      input.click();
+    }
+
+    function openCameraPicker(event) {
+      if (event) event.stopPropagation();
+      const input = document.getElementById('scanner-camera-input');
+      input.value = '';
+      input.click();
+    }
+
+    function startRepeatedScan() {
+      const fileInput = document.getElementById('scanner-file-input');
+      const camInput = document.getElementById('scanner-camera-input');
+      if (fileInput) fileInput.value = '';
+      if (camInput) camInput.value = '';
+
+      activeScanBaseEstimate = null;
+      activeScanMultiplier = 1;
+      document.getElementById('scanner-nonfood-alert').classList.add('hidden');
+      document.getElementById('scanner-result-card').classList.add('hidden');
+      document.getElementById('scanner-dropzone').classList.remove('hidden');
+
+      openFilePicker();
+    }
+
+    function handleSelectedImageFile(file) {
+      if (!file || !file.type || !file.type.startsWith('image/')) {
+        showToast('กรุณาเลือกไฟล์รูปภาพ (JPG, PNG, WEBP)');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxSide = 1024;
+          let width = img.width || 640;
+          let height = img.height || 480;
+          if (width > maxSide || height > maxSide) {
+            if (width > height) {
+              height = Math.round((height * maxSide) / width);
+              width = maxSide;
+            } else {
+              width = Math.round((width * maxSide) / height);
+              height = maxSide;
+            }
+          }
+
+          const canvas = document.getElementById('scanner-canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+          activeScanImageBase64 = dataUrl.split(',')[1] || null;
+          activeScanImageMime = 'image/jpeg';
+
+          // Keep preview image visible across scans
+          document.getElementById('scanner-preview-img').src = dataUrl;
+          document.getElementById('scanner-preview-box').classList.remove('hidden');
+          document.getElementById('scanner-nonfood-alert').classList.add('hidden');
+          document.getElementById('scanner-result-card').classList.add('hidden');
+
+          runFoodScan();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function detectNonFoodOrEstimateFallback() {
+      const canvas = document.getElementById('scanner-canvas');
+      const ctx = canvas ? canvas.getContext('2d') : null;
+      let warmRatio = 0.4;
+      let greenRatio = 0.2;
+      let brightness = 135;
+      let skinLikeRatio = 0;
+
+      if (canvas && ctx && canvas.width > 0 && canvas.height > 0) {
+        const sampleW = 64;
+        const sampleH = 64;
+        const tmpCanvas = document.createElement('canvas');
+        tmpCanvas.width = sampleW;
+        tmpCanvas.height = sampleH;
+        const tmpCtx = tmpCanvas.getContext('2d');
+        tmpCtx.drawImage(canvas, 0, 0, sampleW, sampleH);
+        const pixels = tmpCtx.getImageData(0, 0, sampleW, sampleH).data;
+
+        let warmCount = 0;
+        let greenCount = 0;
+        let skinCount = 0;
+        let lumSum = 0;
+        const totalPx = sampleW * sampleH;
+
+        for (let i = 0; i < pixels.length; i += 4) {
+          const r = pixels[i];
+          const g = pixels[i + 1];
+          const b = pixels[i + 2];
+          lumSum += (0.299 * r + 0.587 * g + 0.114 * b);
+          if (r > 130 && g > 70 && b < 110 && r > g) warmCount++;
+          if (g > r + 12 && g > b + 10) greenCount++;
+          if (r > 150 && g > 95 && b > 65 && r > g && g > b && (r - b) > 25 && (r - b) < 110) {
+            skinCount++;
+          }
+        }
+
+        warmRatio = warmCount / totalPx;
+        greenRatio = greenCount / totalPx;
+        brightness = lumSum / totalPx;
+        skinLikeRatio = skinCount / totalPx;
+      }
+
+      if (skinLikeRatio > 0.52 && greenRatio < 0.04) {
+        return {
+          isFood: false,
+          reason: 'สัดส่วนสีผิวในภาพค่อนข้างสูงคล้ายภาพบุคคลหรือเซลฟี่ หากภาพนี้เป็นอาหารจริงสามารถกดปุ่มยืนยันด้านล่างเพื่อคำนวณได้ทันที'
+        };
+      }
+
+      if (greenRatio > 0.22) {
+        const cal = Math.round(280 + brightness * 0.4);
+        return {
+          isFood: true,
+          dishName: 'สลัด / ผักสดและโปรตีนจานรวม',
+          ingredients: 'ผักสด, โปรตีนเนื้อสัตว์, น้ำสลัด',
+          calories: cal,
+          protein: 24,
+          carbs: 22,
+          fat: 11,
+          confidence: 76,
+          sourceLabel: 'โหมดสำรองในเครื่อง',
+          notes: 'ประเมินจากองค์ประกอบภาพในโหมดสำรอง (แนะนำใส่ Gemini API Key เพื่อความแม่นยำสูงสุด)'
+        };
+      }
+
+      if (warmRatio > 0.25) {
+        const cal = Math.round(460 + brightness * 0.6);
+        return {
+          isFood: true,
+          dishName: 'อาหารจานหลักผัด / ทอด / ย่าง',
+          ingredients: 'ข้าวหรือเส้น, เนื้อสัตว์, ซอสปรุงรส, น้ำมันปรุงอาหาร',
+          calories: cal,
+          protein: 26,
+          carbs: 54,
+          fat: 15,
+          confidence: 78,
+          sourceLabel: 'โหมดสำรองในเครื่อง',
+          notes: 'ประเมินจากโทนสีอาหารปรุงสุกในโหมดสำรอง สามารถปรับแก้ชื่อเมนูและสารอาหารได้ทันที'
+        };
+      }
+
+      return {
+        isFood: true,
+        dishName: 'อาหารไทยจานเดี่ยวโดยประมาณ',
+        ingredients: 'วัตถุดิบหลัก, เครื่องปรุงรส',
+        calories: 420,
+        protein: 22,
+        carbs: 48,
+        fat: 14,
+        confidence: 72,
+        sourceLabel: 'โหมดสำรองในเครื่อง',
+        notes: 'ประเมินค่าเริ่มต้นในโหมดสำรอง สามารถแก้ไขชื่อเมนูและสารอาหารได้โดยตรง'
+      };
+    }
+
+    async function runFoodScan() {
+      if (!activeScanImageBase64) {
+        showToast('กรุณาเลือกรูปอาหารก่อนกดวิเคราะห์');
+        return;
+      }
+
+      const overlay = document.getElementById('scanner-loading-overlay');
+      const runBtn = document.getElementById('btn-run-scan');
+      const nonFoodAlert = document.getElementById('scanner-nonfood-alert');
+      const resultCard = document.getElementById('scanner-result-card');
+
+      nonFoodAlert.classList.add('hidden');
+      resultCard.classList.add('hidden');
+      overlay.classList.remove('hidden');
+      runBtn.disabled = true;
+
+      const keyVal = (appState.apiConfig.apiKey || '').trim();
+      const modelVal = appState.apiConfig.model || DEFAULT_MODEL;
+
+      try {
+        if (!keyVal) {
+          document.getElementById('scanner-loading-text').textContent = 'กำลังวิเคราะห์ด้วยโหมดสำรองในเครื่อง...';
+          const fallback = detectNonFoodOrEstimateFallback();
+          if (!fallback.isFood) {
+            document.getElementById('scanner-nonfood-reason').textContent = fallback.reason;
+            nonFoodAlert.classList.remove('hidden');
+            return;
+          }
+          activeScanBaseEstimate = fallback;
+          populateScannerResultCard(fallback, 1);
+          return;
+        }
+
+        document.getElementById('scanner-loading-text').textContent = 'กำลังส่งภาพให้ Gemini Vision AI วิเคราะห์...';
+        const prompt =
+          'วิเคราะห์รูปภาพนี้และตอบเป็น JSON เท่านั้น ตามโครงสร้างนี้: ' +
+          '{"isFood": boolean, "notFoodReason": string, "dishName": string, "ingredients": string[], "calories": number, "protein": number, "carbs": number, "fat": number, "confidence": number, "notes": string}. ' +
+          'หากภาพไม่ใช่อาหารหรือเครื่องดื่ม ให้ตั้งค่า isFood เป็น false และอธิบายเหตุผลสั้นๆ ใน notFoodReason. ' +
+          'หากเป็นอาหาร ให้ตั้งค่า isFood เป็น true และระบุชื่อเมนูภาษาไทย ส่วนประกอบ แคลอรี่ โปรตีน คาร์บ และไขมัน (กรัม) โดยประมาณ';
+
+        const apiResult = await callGeminiWithFallback(
+          keyVal,
+          modelVal,
+          [
+            { text: prompt },
+            { inlineData: { mimeType: activeScanImageMime, data: activeScanImageBase64 } }
+          ],
+          { responseMimeType: 'application/json' }
+        );
+
+        const data = apiResult.data;
+        const rawText = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0]
+          ? data.candidates[0].content.parts[0].text
+          : '';
+
+        const cleanJsonText = rawText.replace(/```json|```/gi, '').trim();
+        const parsed = JSON.parse(cleanJsonText);
+
+        if (parsed.isFood === false) {
+          document.getElementById('scanner-nonfood-reason').textContent = parsed.notFoodReason || 'ภาพนี้ดูเหมือนไม่ใช่อาหาร สามารถกดยืนยันเพื่อคำนวณแคลอรี่หรือสแกนรูปใหม่ได้';
+          nonFoodAlert.classList.remove('hidden');
+          return;
+        }
+
+        const ingList = Array.isArray(parsed.ingredients) ? parsed.ingredients.join(', ') : String(parsed.ingredients || 'วัตถุดิบอาหาร');
+        const activeModelLabel = apiResult.modelUsed || modelVal;
+        const estimate = {
+          isFood: true,
+          dishName: String(parsed.dishName || 'เมนูอาหารจากภาพ'),
+          ingredients: ingList,
+          calories: Math.max(0, Math.round(Number(parsed.calories) || 350)),
+          protein: Math.max(0, Math.round((Number(parsed.protein) || 18) * 10) / 10),
+          carbs: Math.max(0, Math.round((Number(parsed.carbs) || 40) * 10) / 10),
+          fat: Math.max(0, Math.round((Number(parsed.fat) || 10) * 10) / 10),
+          confidence: Math.min(100, Math.max(0, Math.round(Number(parsed.confidence) || 88))),
+          sourceLabel: 'Gemini Vision AI (' + activeModelLabel + ' • ' + apiResult.versionUsed + ')',
+          notes: String(parsed.notes || 'วิเคราะห์จากภาพด้วย Gemini Vision AI')
+        };
+
+        activeScanBaseEstimate = estimate;
+        populateScannerResultCard(estimate, 1);
+      } catch (err) {
+        console.warn('Gemini Vision scan fallback triggered:', err);
+        const fallback = detectNonFoodOrEstimateFallback();
+        if (fallback.isFood) {
+          const is404 = err && (err.status === 404 || String(err.message || '').indexOf('404') !== -1);
+          fallback.notes = is404
+            ? 'ไม่พบโมเดลบน endpoint (HTTP 404) — แนะนำกด ListModels หรือเลือกโมเดลอื่น ระบบจึงสลับมาใช้โหมดสำรองในเครื่องแทน'
+            : 'เชื่อมต่อ Gemini API ขัดข้องชั่วคราว จึงใช้โหมดสำรองในเครื่องแทน (' + err.message + ')';
+          activeScanBaseEstimate = fallback;
+          populateScannerResultCard(fallback, 1);
+          showToast(is404 ? 'พบ HTTP 404 — ใช้โหมดสำรองในเครื่องแทนชั่วคราว' : 'ใช้โหมดสำรองในเครื่องแทนชั่วคราว');
+        } else {
+          document.getElementById('scanner-nonfood-reason').textContent = fallback.reason;
+          nonFoodAlert.classList.remove('hidden');
+        }
+      } finally {
+        overlay.classList.add('hidden');
+        runBtn.disabled = false;
+      }
+    }
+
+    function manualOverrideNonFood() {
+      document.getElementById('scanner-nonfood-alert').classList.add('hidden');
+      const overrideEstimate = {
+        isFood: true,
+        dishName: 'อาหารที่ยืนยันด้วยตนเอง',
+        ingredients: 'ระบุส่วนประกอบได้ตามต้องการ',
+        calories: 400,
+        protein: 20,
+        carbs: 45,
+        fat: 12,
+        confidence: 100,
+        sourceLabel: 'Manual Override',
+        notes: 'ผู้ใช้ยืนยันว่าภาพนี้เป็นอาหาร สามารถปรับแก้ตัวเลขแคลอรี่และสารอาหารได้โดยตรง'
+      };
+      activeScanBaseEstimate = overrideEstimate;
+      populateScannerResultCard(overrideEstimate, 1);
+    }
+
+    function populateScannerResultCard(estimate, multiplier) {
+      document.getElementById('scanner-source-badge').textContent = estimate.sourceLabel || 'Gemini Vision AI';
+      document.getElementById('scanner-confidence-badge').textContent = 'ความมั่นใจ ' + (estimate.confidence || 80) + '%';
+      document.getElementById('scanner-notes-text').textContent = estimate.notes || '';
+      document.getElementById('scan-dish-name').value = estimate.dishName || '';
+      document.getElementById('scan-ingredients').value = estimate.ingredients || '';
+      setScanMultiplier(multiplier);
+      document.getElementById('scanner-result-card').classList.remove('hidden');
+    }
+
+    function setScanMultiplier(mult) {
+      activeScanMultiplier = Number(mult) || 1;
+      document.querySelectorAll('.scan-mult-btn').forEach((btn) => {
+        const isSelected = Number(btn.dataset.mult) === activeScanMultiplier;
+        btn.className = isSelected
+          ? 'scan-mult-btn py-2 rounded-xl border-2 border-emerald-600 bg-emerald-600 text-white text-xs font-bold shadow-sm'
+          : 'scan-mult-btn py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-bold hover:bg-emerald-50';
+      });
+
+      if (!activeScanBaseEstimate) return;
+      document.getElementById('scan-cal').value = Math.round(activeScanBaseEstimate.calories * activeScanMultiplier);
+      document.getElementById('scan-pro').value = Math.round(activeScanBaseEstimate.protein * activeScanMultiplier * 10) / 10;
+      document.getElementById('scan-carbs').value = Math.round(activeScanBaseEstimate.carbs * activeScanMultiplier * 10) / 10;
+      document.getElementById('scan-fat').value = Math.round(activeScanBaseEstimate.fat * activeScanMultiplier * 10) / 10;
+    }
+
+    function saveScannedFoodToDashboard() {
+      const name = (document.getElementById('scan-dish-name').value || '').trim();
+      if (!name) {
+        showToast('กรุณาระบุชื่อเมนูอาหารก่อนบันทึก');
+        return;
+      }
+
+      const meal = document.getElementById('scanner-meal-select').value || 'กลางวัน';
+      const cal = Math.max(0, Math.round(Number(document.getElementById('scan-cal').value) || 0));
+      const pro = Math.max(0, Math.round((Number(document.getElementById('scan-pro').value) || 0) * 10) / 10);
+      const carbs = Math.max(0, Math.round((Number(document.getElementById('scan-carbs').value) || 0) * 10) / 10);
+      const fat = Math.max(0, Math.round((Number(document.getElementById('scan-fat').value) || 0) * 10) / 10);
+
+      appState.logs.unshift({
+        id: 'log_' + Date.now(),
+        meal: meal,
+        name: name,
+        unit: 'ปริมาณ ' + activeScanMultiplier + 'x',
+        qty: activeScanMultiplier,
+        cal: cal,
+        pro: pro,
+        carbs: carbs,
+        fat: fat,
+        source: 'สแกน AI'
+      });
+
+      saveAppState();
+      renderDashboard();
+      showToast('บันทึกลงรายการวันนี้เรียบร้อยแล้ว (' + name + ')');
+    }
+
+    // ==================== THAI FOOD CATALOG & CUSTOM DISH CREATOR ====================
+    function getCombinedThaiFoods() {
+      return appState.customFoods.concat(DEFAULT_THAI_FOODS);
+    }
+
+    function setFoodFilter(filterKey) {
+      activeFoodFilter = filterKey;
+      document.querySelectorAll('.food-filter-btn').forEach((btn) => {
+        const selected = btn.dataset.filter === filterKey;
+        if (btn.dataset.filter === 'fav') {
+          btn.className = selected
+            ? 'food-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-amber-500 text-white'
+            : 'food-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200';
+        } else {
+          btn.className = selected
+            ? 'food-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-600 text-white'
+            : 'food-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700';
+        }
+      });
+      renderFoodCatalog();
+    }
+
+    function toggleFavoriteFood(foodId) {
+      const idx = appState.favorites.indexOf(foodId);
+      if (idx >= 0) {
+        appState.favorites.splice(idx, 1);
+      } else {
+        appState.favorites.push(foodId);
+      }
+      saveAppState();
+      renderFoodCatalog();
+    }
+
+    function renderFoodCatalog() {
+      const grid = document.getElementById('food-catalog-grid');
+      if (!grid) return;
+
+      const query = (activeFoodSearch || '').trim().toLowerCase();
+      const list = getCombinedThaiFoods().filter((food) => {
+        const matchesQuery = !query || food.name.toLowerCase().includes(query) || food.unit.toLowerCase().includes(query);
+        if (!matchesQuery) return false;
+        if (activeFoodFilter === 'all') return true;
+        if (activeFoodFilter === 'fav') return appState.favorites.includes(food.id);
+        return food.cat === activeFoodFilter;
+      });
+
+      if (list.length === 0) {
+        grid.innerHTML = '<div class="md:col-span-2 py-8 text-center text-xs text-slate-500">ไม่พบเมนูที่ตรงกับเงื่อนไขการค้นหา</div>';
+        return;
+      }
+
+      grid.innerHTML = list.map((food) => {
+        const isFav = appState.favorites.includes(food.id);
+        return (
+          '<div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between gap-3">' +
+          '<div class="flex items-start justify-between gap-2">' +
+          '<div class="min-w-0">' +
+          '<p class="text-sm font-bold text-slate-900 truncate">' + escapeHtml(food.name) + '</p>' +
+          '<p class="text-xs text-slate-500">' + escapeHtml(food.unit) + '</p>' +
+          '<p class="text-xs mt-1 font-semibold">' +
+          '<span class="text-emerald-700">' + food.cal + ' kcal</span> • ' +
+          '<span class="text-teal-700">โปรตีน ' + food.pro + ' g</span> • ' +
+          '<span class="text-slate-500">คาร์บ ' + (food.carbs || 0) + 'g • ไขมัน ' + (food.fat || 0) + 'g</span>' +
+          '</p>' +
+          '</div>' +
+          '<button type="button" onclick="toggleFavoriteFood(\'' + food.id + '\')" class="text-base leading-none ' + (isFav ? 'text-amber-400' : 'text-slate-300 hover:text-amber-300') + '">★</button>' +
+          '</div>' +
+          '<div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200/60">' +
+          '<select id="food-qty-' + food.id + '" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800">' +
+          '<option value="0.5">0.5x</option>' +
+          '<option value="1" selected>1x</option>' +
+          '<option value="1.5">1.5x</option>' +
+          '<option value="2">2x</option>' +
+          '</select>' +
+          '<button type="button" onclick="addCatalogFoodToLog(\'' + food.id + '\')" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">+ เพิ่มลงวันนี้</button>' +
+          '</div>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function addCatalogFoodToLog(foodId) {
+      const food = getCombinedThaiFoods().find((item) => item.id === foodId);
+      if (!food) return;
+      const qtySelect = document.getElementById('food-qty-' + foodId);
+      const qty = qtySelect ? Number(qtySelect.value) || 1 : 1;
+      const meal = document.getElementById('food-tab-meal').value || 'กลางวัน';
+
+      appState.logs.unshift({
+        id: 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        meal: meal,
+        name: food.name,
+        unit: food.unit,
+        qty: qty,
+        cal: Math.round(food.cal * qty),
+        pro: Math.round(food.pro * qty * 10) / 10,
+        carbs: Math.round((food.carbs || 0) * qty * 10) / 10,
+        fat: Math.round((food.fat || 0) * qty * 10) / 10,
+        source: 'อาหารไทย'
+      });
+
+      saveAppState();
+      renderDashboard();
+      showToast('เพิ่ม "' + food.name + '" ลงมื้อ' + meal + 'แล้ว');
+    }
+
+    function toggleCustomMenuForm() {
+      const box = document.getElementById('custom-menu-box');
+      if (box) box.classList.toggle('hidden');
+    }
+
+    function createCustomThaiFood() {
+      const name = (document.getElementById('new-food-name').value || '').trim();
+      const unit = (document.getElementById('new-food-unit').value || '').trim() || '1 หน่วย';
+      const cal = Number(document.getElementById('new-food-cal').value);
+      const pro = Number(document.getElementById('new-food-pro').value);
+      const carbs = Number(document.getElementById('new-food-carbs').value) || 0;
+      const fat = Number(document.getElementById('new-food-fat').value) || 0;
+      const cat = document.getElementById('new-food-cat').value || 'main';
+      const errEl = document.getElementById('new-food-err');
+
+      if (!name || isNaN(cal) || cal < 0 || isNaN(pro) || pro < 0) {
+        errEl.textContent = 'กรุณากรอกชื่อเมนู แคลอรี่ และโปรตีนให้ถูกต้อง';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      errEl.classList.add('hidden');
+      const newMenu = {
+        id: 'cf_' + Date.now(),
+        name: name,
+        unit: unit,
+        cal: Math.round(cal),
+        pro: Math.round(pro * 10) / 10,
+        carbs: Math.round(carbs * 10) / 10,
+        fat: Math.round(fat * 10) / 10,
+        cat: cat
+      };
+
+      appState.customFoods.unshift(newMenu);
+      saveAppState();
+      renderFoodCatalog();
+
+      document.getElementById('new-food-name').value = '';
+      document.getElementById('new-food-unit').value = '';
+      document.getElementById('new-food-cal').value = '';
+      document.getElementById('new-food-pro').value = '';
+      document.getElementById('new-food-carbs').value = '';
+      document.getElementById('new-food-fat').value = '';
+      document.getElementById('custom-menu-box').classList.add('hidden');
+      showToast('สร้างเมนู "' + name + '" เรียบร้อยแล้ว');
+    }
+
+    // ==================== DASHBOARD RENDERING & QUICK LOG ====================
+    function addQuickMealLog() {
+      const meal = document.getElementById('quick-meal').value || 'กลางวัน';
+      const name = (document.getElementById('quick-name').value || '').trim();
+      const cal = Number(document.getElementById('quick-cal').value);
+      const pro = Number(document.getElementById('quick-pro').value) || 0;
+      const errEl = document.getElementById('quick-log-err');
+
+      if (!name || isNaN(cal) || cal <= 0) {
+        errEl.textContent = 'กรุณากรอกชื่ออาหารและแคลอรี่มากกว่า 0';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      errEl.classList.add('hidden');
+      appState.logs.unshift({
+        id: 'log_' + Date.now(),
+        meal: meal,
+        name: name,
+        unit: '1 รายการ',
+        qty: 1,
+        cal: Math.round(cal),
+        pro: Math.round(pro * 10) / 10,
+        carbs: 0,
+        fat: 0,
+        source: 'บันทึกด่วน'
+      });
+
+      saveAppState();
+      renderDashboard();
+      document.getElementById('quick-name').value = '';
+      document.getElementById('quick-cal').value = '';
+      document.getElementById('quick-pro').value = '';
+      showToast('บันทึก "' + name + '" เรียบร้อยแล้ว');
+    }
+
+    function addWater(ml) {
+      appState.waterMl = Math.max(0, (Number(appState.waterMl) || 0) + Number(ml));
+      saveAppState();
+      renderDashboard();
+    }
+
+    function resetWater() {
+      appState.waterMl = 0;
+      saveAppState();
+      renderDashboard();
+      showToast('รีเซ็ตปริมาณน้ำดื่มวันนี้แล้ว');
+    }
+
+    function deleteLogById(logId) {
+      appState.logs = appState.logs.filter((item) => item.id !== logId);
+      saveAppState();
+      renderDashboard();
+      showToast('ลบรายการอาหารแล้ว');
+    }
+
+    function renderDashboard() {
+      const plan = appState.plan || calculatePlanFromProfile(appState.profile);
+      const modeText = plan.mode === 'lose' ? 'โหมดลดน้ำหนัก' : (plan.mode === 'gain' ? 'โหมดเพิ่มน้ำหนัก' : 'โหมดรักษาสมดุล');
+
+      document.getElementById('header-mode-pill').textContent = modeText.replace('โหมด', '');
+      document.getElementById('dash-mode-badge').textContent = modeText;
+      document.getElementById('dash-plan-headline').textContent =
+        'เป้าหมายวันนี้: ' + plan.targetCal.toLocaleString('th-TH') + ' kcal • โปรตีน ' + plan.targetPro.toLocaleString('th-TH') + ' กรัม';
+      document.getElementById('dash-plan-sub').textContent =
+        'BMR ' + plan.bmr.toLocaleString('th-TH') + ' kcal • TDEE ' + plan.tdee.toLocaleString('th-TH') + ' kcal • น้ำหนักปัจจุบัน ' + plan.weightNow + ' กก.';
+
+      const totalCal = Math.round(appState.logs.reduce((acc, item) => acc + (Number(item.cal) || 0), 0));
+      const totalPro = Math.round(appState.logs.reduce((acc, item) => acc + (Number(item.pro) || 0), 0) * 10) / 10;
+      const totalCarbs = Math.round(appState.logs.reduce((acc, item) => acc + (Number(item.carbs) || 0), 0) * 10) / 10;
+      const totalFat = Math.round(appState.logs.reduce((acc, item) => acc + (Number(item.fat) || 0), 0) * 10) / 10;
+
+      const circumference = 251.33;
+      const calPct = plan.targetCal > 0 ? Math.round((totalCal / plan.targetCal) * 100) : 0;
+      const calDashOffset = circumference - (circumference * Math.min(100, calPct)) / 100;
+      const calCircle = document.getElementById('cal-ring-circle');
+      const isOver = totalCal > plan.targetCal;
+
+      calCircle.setAttribute('stroke', isOver ? '#e11d48' : '#10b981');
+      calCircle.style.strokeDashoffset = String(calDashOffset);
+      document.getElementById('cal-ring-pct').textContent = calPct + '%';
+      document.getElementById('cal-consumed').textContent = totalCal.toLocaleString('th-TH');
+      document.getElementById('cal-goal').textContent = plan.targetCal.toLocaleString('th-TH');
+
+      const calStatusEl = document.getElementById('cal-status-text');
+      const calOverEl = document.getElementById('cal-over-alert');
+      if (isOver) {
+        calStatusEl.textContent = 'รับประทานเกินเป้าหมายแล้ว';
+        calStatusEl.className = 'text-xs font-bold text-rose-700';
+        calOverEl.textContent = 'เกินเป้าหมาย ' + (totalCal - plan.targetCal).toLocaleString('th-TH') + ' kcal';
+        calOverEl.classList.remove('hidden');
+      } else {
+        calStatusEl.textContent = 'คงเหลือ ' + Math.max(0, plan.targetCal - totalCal).toLocaleString('th-TH') + ' kcal';
+        calStatusEl.className = 'text-xs font-semibold text-emerald-700';
+        calOverEl.classList.add('hidden');
+      }
+
+      const proPct = plan.targetPro > 0 ? Math.round((totalPro / plan.targetPro) * 100) : 0;
+      const proDashOffset = circumference - (circumference * Math.min(100, proPct)) / 100;
+      document.getElementById('pro-ring-circle').style.strokeDashoffset = String(proDashOffset);
+      document.getElementById('pro-ring-pct').textContent = proPct + '%';
+      document.getElementById('pro-consumed').textContent = String(totalPro);
+      document.getElementById('pro-goal').textContent = String(plan.targetPro);
+      document.getElementById('pro-status-text').textContent = totalPro >= plan.targetPro
+        ? 'ครบเป้าหมายโปรตีนวันนี้แล้ว'
+        : 'ยังขาดอีก ' + (Math.round((plan.targetPro - totalPro) * 10) / 10) + ' กรัม';
+
+      document.getElementById('carbs-consumed').textContent = String(totalCarbs);
+      document.getElementById('carbs-goal').textContent = String(plan.targetCarbs);
+      document.getElementById('carbs-bar').style.width = Math.min(100, plan.targetCarbs > 0 ? (totalCarbs / plan.targetCarbs) * 100 : 0) + '%';
+
+      document.getElementById('fat-consumed').textContent = String(totalFat);
+      document.getElementById('fat-goal').textContent = String(plan.targetFat);
+      document.getElementById('fat-bar').style.width = Math.min(100, plan.targetFat > 0 ? (totalFat / plan.targetFat) * 100 : 0) + '%';
+
+      document.getElementById('dash-water-ml').textContent = (Number(appState.waterMl) || 0).toLocaleString('th-TH') + ' มล.';
+      document.getElementById('dash-log-count').textContent = appState.logs.length + ' รายการ';
+
+      const listContainer = document.getElementById('dash-grouped-meals');
+      if (appState.logs.length === 0) {
+        listContainer.innerHTML = '<div class="rounded-2xl border-2 border-dashed border-slate-200 py-8 text-center text-xs text-slate-500">ยังไม่มีรายการอาหารในวันนี้ — เริ่มบันทึกได้จากด้านบน แท็บสแกน AI หรือแท็บอาหารไทย</div>';
+        return;
+      }
+
+      listContainer.innerHTML = appState.logs.map((entry) =>
+        '<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3">' +
+        '<div class="min-w-0">' +
+        '<div class="flex flex-wrap items-center gap-1.5">' +
+        '<span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[11px] font-bold">' + escapeHtml(entry.meal || 'มื้ออาหาร') + '</span>' +
+        '<span class="text-sm font-bold text-slate-900 truncate">' + escapeHtml(entry.name) + '</span>' +
+        '<span class="px-2 py-0.5 rounded-md bg-slate-200 text-slate-700 text-[10px] font-semibold">' + escapeHtml(entry.source || 'บันทึก') + '</span>' +
+        '</div>' +
+        '<p class="text-xs text-slate-500 mt-1">' + escapeHtml(entry.unit || '1x') + ' • คาร์บ ' + (entry.carbs || 0) + 'g • ไขมัน ' + (entry.fat || 0) + 'g</p>' +
+        '</div>' +
+        '<div class="flex items-center gap-3 shrink-0">' +
+        '<div class="text-right tabular-nums">' +
+        '<p class="text-sm font-bold text-slate-900">' + (Number(entry.cal) || 0).toLocaleString('th-TH') + ' kcal</p>' +
+        '<p class="text-xs font-bold text-teal-700">โปรตีน ' + (Number(entry.pro) || 0) + ' g</p>' +
+        '</div>' +
+        '<button type="button" onclick="deleteLogById(\'' + entry.id + '\')" title="ลบรายการ" class="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50">' +
+        '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>' +
+        '</button>' +
+        '</div>' +
+        '</div>'
+      ).join('');
+    }
+
+    function escapeHtml(text) {
+      return String(text || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // ==================== INITIALIZATION ====================
+    document.addEventListener('DOMContentLoaded', () => {
+      loadAppState();
+
+      document.getElementById('today-date-label').textContent = new Date().toLocaleDateString('th-TH', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
+
+      renderApiStatus();
+      renderQuickFoodChips();
+      renderPlannerView();
+      renderFoodCatalog();
+      renderDashboard();
+      window.switchTab('dashboard');
+
+      document.getElementById('planner-form').addEventListener('submit', handlePlannerSave);
+
+      document.getElementById('food-search-input').addEventListener('input', (ev) => {
+        activeFoodSearch = ev.target.value;
+        renderFoodCatalog();
+      });
+
+      document.getElementById('scanner-file-input').addEventListener('change', (ev) => {
+        if (ev.target && ev.target.files && ev.target.files[0]) {
+          handleSelectedImageFile(ev.target.files[0]);
+        }
+      });
+
+      document.getElementById('scanner-camera-input').addEventListener('change', (ev) => {
+        if (ev.target && ev.target.files && ev.target.files[0]) {
+          handleSelectedImageFile(ev.target.files[0]);
+        }
+      });
+
+      const dropzone = document.getElementById('scanner-dropzone');
+      dropzone.addEventListener('click', () => openFilePicker());
+      dropzone.addEventListener('dragover', (ev) => {
+        ev.preventDefault();
+        dropzone.classList.add('border-emerald-600', 'bg-emerald-100/70');
+      });
+      dropzone.addEventListener('dragleave', () => {
+        dropzone.classList.remove('border-emerald-600', 'bg-emerald-100/70');
+      });
+      dropzone.addEventListener('drop', (ev) => {
+        ev.preventDefault();
+        dropzone.classList.remove('border-emerald-600', 'bg-emerald-100/70');
+        if (ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0]) {
+          handleSelectedImageFile(ev.dataTransfer.files[0]);
+        }
+      });
+
+      document.addEventListener('paste', (ev) => {
+        const items = ev.clipboardData && ev.clipboardData.items ? ev.clipboardData.items : [];
+        for (let i = 0; i < items.length; i++) {
+          if (items[i].type && items[i].type.startsWith('image/')) {
+            const pastedFile = items[i].getAsFile();
+            if (pastedFile) {
+              window.switchTab('scanner');
+              handleSelectedImageFile(pastedFile);
+              break;
+            }
+          }
+        }
+      });
+    });
+  </script>
+</body>
+</html>
